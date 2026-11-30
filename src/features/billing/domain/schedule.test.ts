@@ -6,6 +6,7 @@ import {
   balanceDueDate,
   isSplitCount,
   nextInstallment,
+  pendingRows,
   scheduleGapFixes,
   splitPlan,
   unscheduledAmount,
@@ -173,5 +174,57 @@ describe("parcelas: centavos, sinal já pago e consertos", () => {
       { kind: "adjust_last", amount: -100, installmentId: "b", newAmount: 600 },
     ]);
     expect(scheduleGapFixes({ items, total: 1400, paid: 0 })).toEqual([]);
+  });
+});
+
+describe("falta receber", () => {
+  const today = "2026-11-30";
+  const checkIn = "2026-12-29";
+
+  it("sem parcelas, o saldo inteiro vence na chegada", () => {
+    expect(pendingRows({ schedule: [], balance: 6250, paid: 0, checkIn, today })).toEqual([
+      { installmentId: null, description: "Na chegada", amount: 6250, due_date: checkIn, overdue: false },
+    ]);
+  });
+
+  it("sinal pago sem parcela: só o resto, na chegada", () => {
+    expect(pendingRows({ schedule: [], balance: 3250, paid: 3000, checkIn, today })).toEqual([
+      { installmentId: null, description: "Na chegada", amount: 3250, due_date: checkIn, overdue: false },
+    ]);
+  });
+
+  it("parcelas em aberto primeiro, só o que falta de cada uma", () => {
+    const schedule = allocatePayments(
+      [
+        { id: "a", description: "Sinal", amount: 3000, due_date: "2026-11-20" },
+        { id: "b", description: "Parcela 2", amount: 2000, due_date: "2026-12-10" },
+      ],
+      3500,
+      today,
+    );
+    expect(pendingRows({ schedule, balance: 2750, paid: 3500, checkIn, today })).toEqual([
+      { installmentId: "b", description: "Parcela 2", amount: 1500, due_date: "2026-12-10", overdue: false },
+      { installmentId: null, description: "Resto na chegada", amount: 1250, due_date: checkIn, overdue: false },
+    ]);
+  });
+
+  it("parcelas que passam do total são cortadas no saldo", () => {
+    const schedule = allocatePayments(
+      [
+        { id: "a", description: "Sinal", amount: 600, due_date: "2026-11-25" },
+        { id: "b", description: "Saldo", amount: 900, due_date: checkIn },
+      ],
+      0,
+      today,
+    );
+    const rows = pendingRows({ schedule, balance: 1000, paid: 0, checkIn, today });
+    expect(rows.map((row) => [row.installmentId, row.amount, row.overdue])).toEqual([
+      ["a", 600, true],
+      ["b", 400, false],
+    ]);
+  });
+
+  it("quitada: nada falta", () => {
+    expect(pendingRows({ schedule: [], balance: 0, paid: 1000, checkIn, today })).toEqual([]);
   });
 });

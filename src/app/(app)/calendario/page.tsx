@@ -13,6 +13,7 @@ import {
   DatePicker,
   DayAgenda,
   getCalendarData,
+  getPickerOccupancy,
   PeriodNav,
   WeekStrip,
 } from "@/features/calendar";
@@ -43,7 +44,10 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
         ? today
         : start;
 
-  const { chalets, stays, blocks } = await getCalendarData(start, GRID_DAYS);
+  const [{ chalets, stays, blocks }, picker] = await Promise.all([
+    getCalendarData(start, GRID_DAYS),
+    getPickerOccupancy(selectedDay),
+  ]);
   const grid = buildCalendarGrid({ chalets, stays, blocks, start, days: GRID_DAYS, today });
   const week = buildDays(start, WEEK_DAYS, today);
   const agenda = buildDayAgenda(chalets, stays, selectedDay, blocks);
@@ -65,6 +69,8 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
             <DatePicker
               selected={selectedDay}
               today={today}
+              occupancy={picker.occupancy}
+              chalets={picker.chalets}
               className="hidden h-12 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold md:inline-flex"
             >
               <CalendarDays className="size-[18px]" aria-hidden="true" />
@@ -84,6 +90,8 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
           <DatePicker
             selected={selectedDay}
             today={today}
+            occupancy={picker.occupancy}
+            chalets={picker.chalets}
             label="Escolher semana e dia no calendário"
             className="-mb-1 self-start px-1 py-1 text-sm font-semibold text-ink-soft"
           >

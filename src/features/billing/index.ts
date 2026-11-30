@@ -1,10 +1,8 @@
 export { saveMeterReading } from "./actions";
-export { BalanceCard } from "./components/balance-card";
 export { ChargesCard } from "./components/charges-card";
 export { EnergyCard } from "./components/energy-card";
-export { PaymentsCard } from "./components/payments-card";
 export { ReceiptShare } from "./components/receipt-share";
-export { ScheduleCard } from "./components/schedule-card";
+export { ReservationPaymentsCard } from "./components/reservation-payments-card";
 export { taxDefaults } from "./domain/charges";
 export { findEnergyCharge } from "./domain/meter";
 export { buildReceiptData, type ReceiptData } from "./domain/receipt";

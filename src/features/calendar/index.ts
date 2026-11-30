@@ -5,4 +5,4 @@ export { DayAgenda } from "./components/day-agenda";
 export { PeriodNav } from "./components/period-nav";
 export { WeekStrip } from "./components/week-strip";
 export { buildCalendarGrid, buildDayAgenda, buildDays } from "./domain";
-export { getCalendarData } from "./services";
+export { getCalendarData, getPickerOccupancy } from "./services";

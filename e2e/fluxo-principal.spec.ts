@@ -66,11 +66,19 @@ test.describe("fluxo principal", () => {
     await expect(charges.getByText("Copo quebrado", { exact: true })).toBeVisible();
 
     // Pagamento do saldo inteiro (valor sugerido)
-    await page.getByRole("button", { name: "Registrar pagamento" }).click();
-    await page.getByRole("button", { name: "Registrar", exact: true }).click();
+    await page.getByRole("button", { name: /^Recebi os R\$/ }).click();
+    await page.getByRole("button", { name: "Confirmar", exact: true }).click();
     await expect(
       page.getByText(/Pagamento de R\$\s[\d.,]+ registrado\. Não falta mais nada\./),
     ).toBeVisible();
+    await expect(page.getByText("Reserva quitada.")).toBeVisible();
+
+    // Trocar o responsável sem apagar a reserva
+    await page.getByRole("button", { name: "Trocar", exact: true }).click();
+    await page.getByLabel("Nome do responsável").fill("Responsável Novo E2E");
+    await page.getByRole("button", { name: "Trocar responsável" }).click();
+    await expect(page.getByText("Pronto. O responsável da reserva foi trocado.")).toBeVisible();
+    await expect(page.getByText("Responsável Novo E2E").first()).toBeVisible();
     await expect(page.getByText("Reserva quitada.")).toBeVisible();
   });
 
@@ -108,6 +116,7 @@ test.describe("fluxo principal", () => {
     await expect(page.getByText("pacote Fim de semana (2 noites)").first()).toBeVisible();
 
     // 3x com valores redondos: 334 + 333 + 333
+    await page.getByRole("button", { name: "Combinar datas" }).click();
     await page.getByText("3x", { exact: true }).click();
     const preview = page.getByRole("list", { name: "Prévia das parcelas" });
     await expect(preview).toContainText(/334,00/);
@@ -115,6 +124,7 @@ test.describe("fluxo principal", () => {
     await page.getByRole("button", { name: "Criar 3 parcelas" }).click();
     await expect(page.getByRole("list", { name: "Prévia das parcelas" })).toBeHidden();
     await expect(page.getByText("Parcela 2").first()).toBeVisible();
+    await expect(page.getByText("Falta receber")).toBeVisible();
   });
 
   test("comissão do corretor: registrada ao fechar, paga e somada às despesas", async ({

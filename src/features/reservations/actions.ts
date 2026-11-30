@@ -11,7 +11,7 @@ import { assertIds } from "@/lib/ids";
 import { MutationError } from "@/lib/supabase/errors";
 
 import { canTransition, timestampsFor } from "./domain/status";
-import { newReservationSchema, statusChangeSchema, toCreateReservationPayload } from "./schemas";
+import { changeMainGuestSchema, newReservationSchema, statusChangeSchema, toCreateReservationPayload } from "./schemas";
 import { reservationsRepository } from "./services";
 
 export async function createReservation(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -61,4 +61,33 @@ export async function changeReservationStatus(id: string, next: string): Promise
     await repo.updateStatus(id, { status: target, ...timestampsFor(target) });
     revalidatePath("/", "layout");
   });
+}
+
+/**
+ * Troca o responsável da reserva sem apagá-la (pagamentos, taxas e comissão ficam).
+ * Use com `.bind(null, id)`.
+ */
+export async function changeMainGuest(id: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  assertIds(id);
+  const parsed = changeMainGuestSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return invalidFormState(parsed.error, formData);
+  const input = parsed.data;
+
+  try {
+    await (await reservationsRepository()).changeMainGuest({
+      reservationId: id,
+      guestId: input.guest_mode === "existing" ? (input.main_guest_id ?? null) : null,
+      newGuest:
+        input.guest_mode === "new"
+          ? { full_name: input.new_guest_name ?? "", phone: input.new_guest_phone, document: input.new_guest_document }
+          : null,
+      keepPrevious: input.keep_previous === "yes",
+    });
+  } catch (error) {
+    if (error instanceof MutationError) return errorFormState(error.message, formData);
+    throw error;
+  }
+
+  revalidatePath("/", "layout");
+  return { status: "success", message: "Pronto. O responsável da reserva foi trocado." };
 }

@@ -4,20 +4,21 @@ import { notFound } from "next/navigation";
 import { routes } from "@/components/layout/navigation";
 import { PageBody, PageHeader } from "@/components/layout/page-header";
 import {
-  BalanceCard,
   ChargesCard,
   EnergyCard,
   findEnergyCharge,
   getReservationBilling,
-  PaymentsCard,
+  ReservationPaymentsCard,
   saveMeterReading,
-  ScheduleCard,
   taxDefaults,
 } from "@/features/billing";
 import { requireOwner } from "@/features/auth/session";
 import { CommissionCard, commissionOf, listBrokers } from "@/features/commissions";
 import { listFees } from "@/features/fees";
+import { listGuestContacts } from "@/features/guests";
 import {
+  ChangeMainGuest,
+  changeMainGuest,
   DeleteReservationCard,
   getReservationDetail,
   ReservationDetail,
@@ -29,11 +30,12 @@ export const metadata: Metadata = { title: "Reserva" };
 
 export default async function ReservationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [detail, owner, brokers, fees] = await Promise.all([
+  const [detail, owner, brokers, fees, contacts] = await Promise.all([
     getReservationDetail(id),
     requireOwner(),
     listBrokers(),
     listFees(),
+    listGuestContacts(),
   ]);
   if (!detail) notFound();
 
@@ -48,11 +50,6 @@ export default async function ReservationPage({ params }: { params: Promise<{ id
   const energy = findEnergyCharge(charges);
   const energyTariff = energy?.unit_amount ?? billing.meteredFee?.amount ?? null;
   const cancelled = reservation.status === "cancelled";
-  const paymentContext = {
-    reservationStatus: reservation.status,
-    paid: financials.paid_total,
-    balance: financials.balance_due,
-  };
 
   return (
     <>
@@ -61,6 +58,13 @@ export default async function ReservationPage({ params }: { params: Promise<{ id
         <ReservationDetail
           detail={detail}
           businessName={owner.businessName}
+          changeGuest={
+            <ChangeMainGuest
+              action={changeMainGuest.bind(null, id)}
+              current={{ id: mainGuest.id, full_name: mainGuest.full_name }}
+              guests={[...contacts].sort((a, b) => a.full_name.localeCompare(b.full_name, "pt-BR"))}
+            />
+          }
           billing={
             <>
               {/* Sem taxa de energia cadastrada não há leitura a fazer: o cartão nem aparece. */}
@@ -86,32 +90,23 @@ export default async function ReservationPage({ params }: { params: Promise<{ id
           }
           aside={
             <>
-              <BalanceCard
+              <ReservationPaymentsCard
+                reservationId={id}
+                ownerId={billing.ownerId}
                 total={financials.grand_total}
                 paid={financials.paid_total}
                 balance={financials.balance_due}
                 cancelled={cancelled}
+                checkIn={reservation.check_in}
+                today={todayIso()}
+                payments={billing.payments}
+                schedule={billing.schedule}
+                firstPaidOn={billing.firstPaidOn}
                 pix={billing.pix}
+                nextPix={billing.nextInstallmentPix}
                 hasPixKey={billing.hasPixKey}
                 guestName={mainGuest.full_name}
                 guestPhone={mainGuest.phone}
-              />
-              <ScheduleCard
-                reservationId={id}
-                schedule={billing.schedule}
-                total={financials.grand_total}
-                checkIn={reservation.check_in}
-                today={todayIso()}
-                cancelled={cancelled}
-                nextPix={billing.nextInstallmentPix}
-                paid={financials.paid_total}
-                firstPaidOn={billing.firstPaidOn}
-              />
-              <PaymentsCard
-                reservationId={id}
-                ownerId={billing.ownerId}
-                payments={billing.payments}
-                context={paymentContext}
               />
               <CommissionCard
                 reservationId={id}

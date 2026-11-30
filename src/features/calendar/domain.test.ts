@@ -5,6 +5,7 @@ import {
   buildDayAgenda,
   buildDays,
   buildMonthGrid,
+  nightOccupancy,
   shiftCalendarMonth,
   occupiedChaletIds,
   toBlockSegment,
@@ -148,5 +149,31 @@ describe("seletor de data", () => {
   it("anda entre meses atravessando o ano", () => {
     expect(shiftCalendarMonth("2026-12-15", 1)).toBe("2027-01-01");
     expect(shiftCalendarMonth("2026-01-31", -1)).toBe("2025-12-01");
+  });
+});
+
+describe("ocupação no seletor de data", () => {
+  it("conta bangalôs por noite, sem a noite da saída, ignorando canceladas", () => {
+    const occupancy = nightOccupancy(
+      [
+        { chalet_id: "ipe", check_in: "2026-12-10", check_out: "2026-12-12", status: "confirmed" },
+        { chalet_id: "jabu", check_in: "2026-12-11", check_out: "2026-12-13", status: "pending" },
+        { chalet_id: "jabu", check_in: "2026-12-20", check_out: "2026-12-22", status: "cancelled" },
+      ],
+      [{ chalet_id: "ipe", starts_on: "2026-12-11", ends_on: "2026-12-14" }],
+      "2026-12-01",
+      "2027-01-01",
+    );
+    expect(occupancy).toEqual({ "2026-12-10": 1, "2026-12-11": 2, "2026-12-12": 2, "2026-12-13": 1 });
+  });
+
+  it("corta no período pedido", () => {
+    const occupancy = nightOccupancy(
+      [{ chalet_id: "ipe", check_in: "2026-11-29", check_out: "2026-12-02", status: "confirmed" }],
+      [],
+      "2026-12-01",
+      "2026-12-02",
+    );
+    expect(occupancy).toEqual({ "2026-12-01": 1 });
   });
 });

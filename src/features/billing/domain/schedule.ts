@@ -150,3 +150,58 @@ export function balanceDueDate(input: {
   if (input.items.length === 0) return input.checkIn;
   return nextInstallment(allocatePayments(input.items, input.paid, input.today))?.due_date ?? input.checkIn;
 }
+
+/** Linha de "Falta receber": parcela combinada (com id) ou o resto sem data, que vence na chegada. */
+export interface PendingRow {
+  /** Parcela de origem; null = sem data combinada (vence no check-in). */
+  installmentId: string | null;
+  description: string;
+  /** Quanto falta desta linha (nunca passa do saldo da reserva). */
+  amount: number;
+  due_date: IsoDate;
+  overdue: boolean;
+}
+
+/**
+ * O que falta receber, em ordem de data. As parcelas em aberto vêm primeiro (só o que falta
+ * de cada uma); o que sobrar do saldo sem parcela aparece como "Na chegada", no check-in.
+ * A soma das linhas é sempre o saldo: parcelas que passam do total são cortadas.
+ */
+export function pendingRows(input: {
+  schedule: InstallmentProgress[];
+  balance: number;
+  paid: number;
+  checkIn: IsoDate;
+  today: IsoDate;
+}): PendingRow[] {
+  let left = Math.max(roundMoney(input.balance), 0);
+  const rows: PendingRow[] = [];
+
+  for (const item of input.schedule) {
+    if (left <= 0) break;
+    if (item.status === "paid") continue;
+    const amount = roundMoney(Math.min(item.remaining, left));
+    if (amount <= 0) continue;
+    rows.push({
+      installmentId: item.id,
+      description: item.description,
+      amount,
+      due_date: item.due_date,
+      overdue: item.due_date < input.today,
+    });
+    left = roundMoney(left - amount);
+  }
+
+  // Centavos que sobram de parcela "paga" com tolerância não viram linha.
+  const isLeftover = input.paid > 0 && left <= CENTS_TOLERANCE && input.schedule.length > 0;
+  if (left > 0 && !isLeftover) {
+    rows.push({
+      installmentId: null,
+      description: rows.length > 0 ? "Resto na chegada" : "Na chegada",
+      amount: left,
+      due_date: input.checkIn,
+      overdue: input.checkIn < input.today,
+    });
+  }
+  return rows;
+}

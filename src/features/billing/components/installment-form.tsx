@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -17,18 +17,26 @@ interface InstallmentFormProps {
   /** Valor ainda sem parcela (sugestão). */
   suggestedAmount: number;
   suggestedDate: string;
+  /** Já abre aberto (dentro de "Combinar datas"); Cancelar chama `onCancel`. */
+  defaultOpen?: boolean;
+  onCancel?: () => void;
 }
 
 /** Nova parcela prevista. Fecha sozinha depois de salvar. */
-export function InstallmentForm({ action, suggestedAmount, suggestedDate }: InstallmentFormProps) {
+export function InstallmentForm({ action, suggestedAmount, suggestedDate, defaultOpen = false, onCancel }: InstallmentFormProps) {
   const [state, formAction] = useActionState(action, idleFormState);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
 
   const [handled, setHandled] = useState(state);
   if (state !== handled) {
     setHandled(state);
     if (state.status === "success") setOpen(false);
   }
+
+  // Dentro de "Combinar datas", avisa o painel para fechar depois de salvar.
+  useEffect(() => {
+    if (state.status === "success") onCancel?.();
+  }, [state, onCancel]);
 
   if (!open) {
     return (
@@ -44,6 +52,7 @@ export function InstallmentForm({ action, suggestedAmount, suggestedDate }: Inst
 
   return (
     <form action={formAction} className="animate-expand flex origin-top flex-col gap-3 rounded-2xl bg-canvas p-3" noValidate>
+      {defaultOpen ? <p className="text-sm font-semibold">Nova data combinada</p> : null}
       <FormAlert state={state} />
       <Field label="Descrição" name="description" placeholder="Parcela 2" defaultValue={v("description")} required error={error("description")} />
       <FieldRow>
@@ -59,7 +68,14 @@ export function InstallmentForm({ action, suggestedAmount, suggestedDate }: Inst
         <Field label="Vencimento" name="due_date" type="date" defaultValue={v("due_date", suggestedDate)} required error={error("due_date")} />
       </FieldRow>
       <div className="flex gap-2">
-        <Button variant="secondary" className="flex-1" onClick={() => setOpen(false)}>
+        <Button
+          variant="secondary"
+          className="flex-1"
+          onClick={() => {
+            setOpen(false);
+            onCancel?.();
+          }}
+        >
           Cancelar
         </Button>
         <SubmitButton className="flex-1">Adicionar</SubmitButton>

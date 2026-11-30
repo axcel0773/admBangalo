@@ -232,7 +232,7 @@ export async function addSplitPlan(reservationId: string, _prev: FormState, form
         }),
       );
     },
-    "Parcelas criadas. O Painel avisa no dia de cobrar cada uma.",
+    "Datas combinadas. O Painel avisa no dia de cobrar cada uma.",
   );
 }
 

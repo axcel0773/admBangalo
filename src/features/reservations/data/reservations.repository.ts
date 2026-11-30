@@ -102,6 +102,24 @@ export function createReservationsRepository(db: DbClient) {
       return data;
     },
 
+    /** Troca o responsável (função change_main_guest, numa transação). */
+    async changeMainGuest(args: {
+      reservationId: string;
+      guestId: string | null;
+      newGuest: { full_name: string; phone: string | null; document: string | null } | null;
+      keepPrevious: boolean;
+    }): Promise<string> {
+      const { data, error } = await db.rpc("change_main_guest", {
+        p_reservation: args.reservationId,
+        p_guest: args.guestId,
+        p_new_guest: args.newGuest,
+        p_keep_previous: args.keepPrevious,
+      });
+      if (error) throw new MutationError(friendlyDbMessage(error, "Não foi possível trocar o responsável."));
+      if (!data) throw new MutationError("Não foi possível trocar o responsável.");
+      return data;
+    },
+
     async updateStatus(
       id: string,
       changes: Partial<Pick<Tables<"reservations">, "status" | "checked_in_at" | "checked_out_at" | "cancelled_at">>,
