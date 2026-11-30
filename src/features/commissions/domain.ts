@@ -66,6 +66,24 @@ export function findBrokerByName(
   );
 }
 
+/**
+ * Telefone do corretor ao digitar o nome. Preenche sozinho (com o telefone do corretor salvo)
+ * só se o campo estava vazio ou já tinha sido preenchido sozinho; se o nome deixa de bater
+ * com um corretor, limpa o que foi preenchido sozinho. Nunca mexe no que a usuária digitou.
+ */
+export function phoneForBrokerName(
+  brokers: Broker[],
+  name: string,
+  phone: string,
+  autoFilled: boolean,
+): { phone: string; autoFilled: boolean } {
+  const found = findBrokerByName(brokers, name);
+  const replaceable = autoFilled || phone.trim() === "";
+  if (found && replaceable) return { phone: found.phone ?? "", autoFilled: Boolean(found.phone) };
+  if (!found && autoFilled) return { phone: "", autoFilled: false };
+  return { phone, autoFilled };
+}
+
 /** Soma das comissões (em centavos certos). */
 export function totalCommissions(rows: { commission_amount: number | null }[]): number {
   const cents = rows.reduce((sum, row) => sum + Math.round((row.commission_amount ?? 0) * 100), 0);

@@ -107,15 +107,22 @@ export function createCommissionsRepository(db: DbClient) {
     },
 
     async updateBroker(id: string, input: BrokerInput): Promise<void> {
+      const old = await this.findBroker(id);
+      if (!old) throw new MutationError("Corretor não encontrado.");
       const result = await db.from("brokers").update(input).eq("id", id).select("id");
       assertMutation(result, "Não foi possível salvar o corretor.");
       if (!result.data || result.data.length === 0)
         throw new MutationError("Corretor não encontrado.");
       // As reservas guardam o nome do momento; ao corrigir o cadastro, o nome nelas acompanha.
-      assertMutation(
-        await db.from("reservations").update({ broker_name: input.name }).eq("broker_id", id),
-        "Não foi possível atualizar o nome nas reservas.",
-      );
+      const renamed = await db
+        .from("reservations")
+        .update({ broker_name: input.name })
+        .eq("broker_id", id);
+      if (renamed.error) {
+        // Desfaz o cadastro para não ficar com nomes diferentes entre o corretor e as reservas.
+        await db.from("brokers").update({ name: old.name, phone: old.phone }).eq("id", id);
+        throw new MutationError("Não foi possível atualizar o nome nas reservas.");
+      }
     },
 
     /** As reservas ficam sem o vínculo (broker_id nulo) mas mantêm o nome. */

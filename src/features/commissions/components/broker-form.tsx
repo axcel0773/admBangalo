@@ -46,6 +46,7 @@ export function BrokerForm({ action, broker }: BrokerFormProps) {
             maxLength={80}
             required
             error={error("name")}
+            hint={broker ? "Mudar o nome também atualiza as reservas deste corretor." : undefined}
           />
           <Field
             label="WhatsApp (opcional)"

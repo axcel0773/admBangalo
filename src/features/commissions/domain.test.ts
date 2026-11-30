@@ -5,6 +5,7 @@ import {
   commissionOf,
   describeCommissionShare,
   findBrokerByName,
+  phoneForBrokerName,
   totalCommissions,
 } from "./domain";
 
@@ -71,6 +72,46 @@ describe("findBrokerByName", () => {
 
   it("ignora o próprio corretor ao editar", () => {
     expect(findBrokerByName(brokers, "Débora", "1")).toBeNull();
+  });
+});
+
+describe("phoneForBrokerName", () => {
+  const brokers = [
+    { id: "1", name: "Ana", phone: "(73) 99812-3456" },
+    { id: "2", name: "Carla", phone: null },
+  ];
+
+  it("preenche com o telefone do corretor achado quando o campo está vazio", () => {
+    expect(phoneForBrokerName(brokers, "Ana", "", false)).toEqual({
+      phone: "(73) 99812-3456",
+      autoFilled: true,
+    });
+  });
+
+  it("'Ana' depois 'Ana Maria': limpa o telefone preenchido sozinho", () => {
+    const first = phoneForBrokerName(brokers, "Ana", "", false);
+    expect(phoneForBrokerName(brokers, "Ana M", first.phone, first.autoFilled)).toEqual({
+      phone: "",
+      autoFilled: false,
+    });
+  });
+
+  it("trocar Ana por Carla (sem telefone) não leva o telefone da Ana", () => {
+    expect(phoneForBrokerName(brokers, "Carla", "(73) 99812-3456", true)).toEqual({
+      phone: "",
+      autoFilled: false,
+    });
+  });
+
+  it("nunca sobrescreve nem limpa telefone digitado", () => {
+    expect(phoneForBrokerName(brokers, "Ana", "(11) 91111-2222", false)).toEqual({
+      phone: "(11) 91111-2222",
+      autoFilled: false,
+    });
+    expect(phoneForBrokerName(brokers, "Outra", "(11) 91111-2222", false)).toEqual({
+      phone: "(11) 91111-2222",
+      autoFilled: false,
+    });
   });
 });
 

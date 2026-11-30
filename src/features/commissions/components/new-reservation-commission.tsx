@@ -7,7 +7,7 @@ import { SelectField } from "@/components/ui/select-field";
 import { SwitchField } from "@/components/ui/switch-field";
 import { PAYMENT_METHOD_LABELS } from "@/features/billing/domain/payments";
 
-import type { Broker } from "../domain";
+import { phoneForBrokerName, type Broker } from "../domain";
 import { BrokerNameField, BrokerPhoneField, CommissionAmountField } from "./commission-fields";
 
 const METHOD_OPTIONS = Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => ({
@@ -19,6 +19,8 @@ export interface CommissionDraft {
   enabled: boolean;
   brokerName: string;
   brokerPhone: string;
+  /** O telefone foi preenchido sozinho (a partir do corretor salvo), não digitado. */
+  phoneAuto: boolean;
   amount: string;
   status: "pending" | "paid";
   paidOn: string;
@@ -29,6 +31,7 @@ export const emptyCommissionDraft = (today: string): CommissionDraft => ({
   enabled: false,
   brokerName: "",
   brokerPhone: "",
+  phoneAuto: false,
   amount: "",
   status: "pending",
   paidOn: today,
@@ -73,17 +76,22 @@ export function NewReservationCommission({
           <BrokerNameField
             name="broker_name"
             value={draft.brokerName}
-            onChange={(brokerName) => set({ brokerName })}
+            onChange={(brokerName) => {
+              const result = phoneForBrokerName(
+                brokers,
+                brokerName,
+                draft.brokerPhone,
+                draft.phoneAuto,
+              );
+              set({ brokerName, brokerPhone: result.phone, phoneAuto: result.autoFilled });
+            }}
             brokers={brokers}
-            onPick={(broker) =>
-              set({ brokerName: broker.name, brokerPhone: broker.phone ?? draft.brokerPhone })
-            }
             error={error("broker_name")}
           />
           <BrokerPhoneField
             name="broker_phone"
             value={draft.brokerPhone}
-            onChange={(brokerPhone) => set({ brokerPhone })}
+            onChange={(brokerPhone) => set({ brokerPhone, phoneAuto: false })}
             error={error("broker_phone")}
           />
           <CommissionAmountField

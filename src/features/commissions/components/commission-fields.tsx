@@ -11,7 +11,6 @@ import {
   COMMISSION_PERCENTS,
   commissionForPercent,
   describeCommissionShare,
-  findBrokerByName,
   type Broker,
 } from "../domain";
 
@@ -20,20 +19,11 @@ interface BrokerNameFieldProps {
   value: string;
   onChange: (value: string) => void;
   brokers: Broker[];
-  /** Chamado quando o nome digitado é de um corretor já cadastrado (para preencher o telefone). */
-  onPick?: (broker: Broker) => void;
   error?: string;
 }
 
 /** Nome do corretor, sugerindo os já cadastrados (com o telefone ao lado). */
-export function BrokerNameField({
-  name,
-  value,
-  onChange,
-  brokers,
-  onPick,
-  error,
-}: BrokerNameFieldProps) {
+export function BrokerNameField({ name, value, onChange, brokers, error }: BrokerNameFieldProps) {
   const listId = useId();
   return (
     <>
@@ -41,12 +31,7 @@ export function BrokerNameField({
         label="Nome do corretor"
         name={name}
         value={value}
-        onChange={(event) => {
-          const next = event.target.value;
-          onChange(next);
-          const found = findBrokerByName(brokers, next);
-          if (found) onPick?.(found);
-        }}
+        onChange={(event) => onChange(event.target.value)}
         list={brokers.length > 0 ? listId : undefined}
         autoComplete="off"
         maxLength={80}

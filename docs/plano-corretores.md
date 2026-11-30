@@ -9,6 +9,7 @@
 - ✅ **1.6** tipos — editados à mão (`brokers` e `broker_id`); o `gen types` local sai em outro formato e o diff seria enorme.
 - ✅ **2 a 6** — domínio, schemas, repositório, services, ações, telas da comissão (WhatsApp, quadrinho Hospedagem/Taxas, botão de WhatsApp), Configurações › Corretores, busca, testes unitários e E2E "comissão do corretor" (passou local, 3 testes do fluxo principal).
 - ✅ `npm run lint`, `npm run typecheck`, `npm run test:db` e E2E passam; `npm test`: 336 testes passam, mas 4 arquivos de componente (jsdom) não sobem o worker neste Node/undici ("reading 'bind'") — problema do ambiente, não do código.
+- ⚠️ **Desvios do plano:** (1) `updateBroker` também atualiza o `broker_name` das reservas ligadas ao corretor (se isso falhar, o cadastro volta ao nome/telefone antigos) e o formulário avisa: "Mudar o nome também atualiza as reservas deste corretor."; (2) o telefone só é preenchido sozinho quando o campo está vazio ou já veio de um corretor salvo, e é limpo quando o nome deixa de bater (`phoneForBrokerName` em `domain.ts`); (3) o plano pedia `onPick` no campo de nome, trocado por essa regra nos formulários.
 - ⬜ **7 e 8** pendentes (conferência visual e entrega).
 
 ---

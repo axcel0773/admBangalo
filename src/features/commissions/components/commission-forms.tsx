@@ -14,7 +14,7 @@ import { PAYMENT_METHOD_LABELS } from "@/features/billing/domain/payments";
 import { fieldError, idleFormState, valueOf, type FormState } from "@/lib/forms";
 import { formatMoneyInput } from "@/lib/format";
 
-import type { Broker } from "../domain";
+import { phoneForBrokerName, type Broker } from "../domain";
 import { BrokerNameField, BrokerPhoneField, CommissionAmountField } from "./commission-fields";
 
 type Action = (state: FormState, formData: FormData) => Promise<FormState>;
@@ -60,6 +60,10 @@ function CommissionFieldsForm({
   const [brokerPhone, setBrokerPhone] = useState(
     valueOf(state, "broker_phone", initial?.brokerPhone ?? ""),
   );
+  // O telefone que veio do cadastro do corretor (não digitado) pode ser trocado ou limpo sozinho.
+  const [phoneAuto, setPhoneAuto] = useState(
+    state.status !== "error" && Boolean(initial?.brokerPhone),
+  );
   const [amount, setAmount] = useState(
     valueOf(state, "amount", formatMoneyInput(initial?.amount ?? null)),
   );
@@ -75,15 +79,22 @@ function CommissionFieldsForm({
       <BrokerNameField
         name="broker_name"
         value={brokerName}
-        onChange={setBrokerName}
+        onChange={(next) => {
+          setBrokerName(next);
+          const result = phoneForBrokerName(brokers, next, brokerPhone, phoneAuto);
+          setBrokerPhone(result.phone);
+          setPhoneAuto(result.autoFilled);
+        }}
         brokers={brokers}
-        onPick={(broker) => setBrokerPhone((current) => broker.phone ?? current)}
         error={fieldError(state, "broker_name")}
       />
       <BrokerPhoneField
         name="broker_phone"
         value={brokerPhone}
-        onChange={setBrokerPhone}
+        onChange={(next) => {
+          setBrokerPhone(next);
+          setPhoneAuto(false);
+        }}
         error={fieldError(state, "broker_phone")}
       />
       <CommissionAmountField
