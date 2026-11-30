@@ -196,3 +196,24 @@ export const statusChangeSchema = z.enum([
   "checked_out",
   "cancelled",
 ]);
+
+/** Trocar o responsável da reserva: alguém cadastrado ou uma pessoa nova. */
+export const changeMainGuestSchema = z
+  .object({
+    guest_mode: z.enum(["existing", "new"]),
+    main_guest_id: z.string().optional(),
+    new_guest_name: z.string().trim().max(120).optional(),
+    new_guest_phone: phone,
+    new_guest_document: document,
+    keep_previous: z.enum(["yes", "no"], { error: "Responda se a pessoa anterior também vai se hospedar" }),
+  })
+  .superRefine((data, ctx) => {
+    if (data.guest_mode === "existing" && !z.string().uuid().safeParse(data.main_guest_id).success) {
+      ctx.addIssue({ code: "custom", path: ["main_guest_id"], message: "Escolha quem fica no lugar" });
+    }
+    if (data.guest_mode === "new" && !data.new_guest_name) {
+      ctx.addIssue({ code: "custom", path: ["new_guest_name"], message: "Informe o nome do novo responsável" });
+    }
+  });
+
+export type ChangeMainGuestInput = z.infer<typeof changeMainGuestSchema>;

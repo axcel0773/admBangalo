@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { todayIso } from "@/lib/dates";
 import { checkbox, integer, isoDate, money, optionalText, requiredText } from "@/lib/validation";
 
 import { parseReading } from "./domain/meter";
@@ -59,6 +60,9 @@ export const extraChargeSchema = z.object({
 
 export type ExtraChargeInput = z.infer<typeof extraChargeSchema>;
 
+export const FUTURE_PAYMENT_MESSAGE =
+  "Essa data ainda não chegou. Registre só quando o dinheiro entrar; para anotar quando ele vai pagar, use “Combinar datas”.";
+
 export const paymentSchema = z.object({
   kind: z.enum(["deposit", "installment", "balance", "refund"], { message: "Escolha o tipo" }),
   method: z.enum(
@@ -68,7 +72,8 @@ export const paymentSchema = z.object({
     },
   ),
   amount: money("Valor"),
-  paid_at: isoDate("Data"),
+  // Só o que já entrou: data futura é combinado, não pagamento (vai em "Combinar datas").
+  paid_at: isoDate("Data").refine((value) => value <= todayIso(), FUTURE_PAYMENT_MESSAGE),
   notes: optionalText(200),
   /** Caminho do comprovante já enviado ao Storage pelo navegador (opcional). */
   receipt_path: optionalText(300),

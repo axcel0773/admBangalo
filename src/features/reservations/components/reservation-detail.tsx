@@ -31,9 +31,11 @@ interface ReservationDetailProps {
   aside?: ReactNode;
   /** Assinatura da mensagem de confirmação. */
   businessName: string;
+  /** Botão "Trocar" ao lado do responsável (montado pela página). */
+  changeGuest?: ReactNode;
 }
 
-export function ReservationDetail({ detail, billing, aside, businessName }: ReservationDetailProps) {
+export function ReservationDetail({ detail, billing, aside, businessName, changeGuest }: ReservationDetailProps) {
   const { reservation, financials, chalet, mainGuest, guests } = detail;
   const people = reservation.adults + reservation.children;
   const messageInput: ConfirmationInput = {
@@ -70,15 +72,18 @@ export function ReservationDetail({ detail, billing, aside, businessName }: Rese
             <Badge tone="neutral">via {SOURCE_LABELS[reservation.source]}</Badge>
           </div>
 
-          <Link href={paths.guest(mainGuest.id)} className="flex items-center gap-3 text-ink">
-            <Avatar name={mainGuest.full_name} size="lg" />
-            <span className="min-w-0">
-              <span className="block truncate font-display text-2xl font-semibold">{mainGuest.full_name}</span>
-              <span className="block text-sm text-ink-muted">
-                {chalet.name} · {pluralize(reservation.nights, "noite", "noites")} · {pluralize(people, "pessoa", "pessoas")}
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href={paths.guest(mainGuest.id)} className="flex min-w-0 flex-1 items-center gap-3 text-ink">
+              <Avatar name={mainGuest.full_name} size="lg" />
+              <span className="min-w-0">
+                <span className="block truncate font-display text-2xl font-semibold">{mainGuest.full_name}</span>
+                <span className="block text-sm text-ink-muted">
+                  {chalet.name} · {pluralize(reservation.nights, "noite", "noites")} · {pluralize(people, "pessoa", "pessoas")}
+                </span>
               </span>
-            </span>
-          </Link>
+            </Link>
+            {reservation.status !== "cancelled" ? changeGuest : null}
+          </div>
 
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl bg-canvas px-4 py-3">

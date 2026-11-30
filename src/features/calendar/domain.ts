@@ -227,6 +227,34 @@ export function buildMonthGrid(month: IsoDate, today: IsoDate, selected: IsoDate
   );
 }
 
+/** Ocupação por noite: quantos bangalôs têm reserva ou bloqueio naquela noite. */
+export type NightOccupancy = Record<IsoDate, number>;
+
+/**
+ * Conta, para cada noite em [from, to), quantos bangalôs estão ocupados
+ * (reserva não cancelada ou data bloqueada). Um bangalô conta uma vez por noite.
+ */
+export function nightOccupancy(
+  stays: Pick<CalendarStay, "chalet_id" | "check_in" | "check_out" | "status">[],
+  blocks: Pick<CalendarBlock, "chalet_id" | "starts_on" | "ends_on">[],
+  from: IsoDate,
+  to: IsoDate,
+): NightOccupancy {
+  const seen = new Map<IsoDate, Set<string>>();
+  const mark = (chaletId: string, start: IsoDate, end: IsoDate) => {
+    let day = start < from ? from : start;
+    while (day < end && day < to) {
+      const set = seen.get(day) ?? new Set<string>();
+      set.add(chaletId);
+      seen.set(day, set);
+      day = addDays(day, 1);
+    }
+  };
+  for (const stay of stays) if (stay.status !== "cancelled") mark(stay.chalet_id, stay.check_in, stay.check_out);
+  for (const block of blocks) mark(block.chalet_id, block.starts_on, block.ends_on);
+  return Object.fromEntries([...seen].map(([day, set]) => [day, set.size]));
+}
+
 /** Primeiro dia do mês anterior/seguinte. */
 export function shiftCalendarMonth(month: IsoDate, delta: number): IsoDate {
   const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + delta, 1));

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import type { IsoDate } from "@/lib/dates";
 
-import { buildMonthGrid, shiftCalendarMonth } from "../domain";
+import { buildMonthGrid, shiftCalendarMonth, type NightOccupancy } from "../domain";
 
 const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
 const WEEKDAY_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
@@ -24,6 +24,16 @@ interface DatePickerProps {
   /** Nome acessível do botão. */
   label?: string;
   className?: string;
+  /** Bangalôs ocupados por noite (marca os dias com reserva). */
+  occupancy?: NightOccupancy;
+  /** Total de bangalôs ativos (para saber quando está tudo cheio). */
+  chalets?: number;
+}
+
+function occupancyLabel(busy: number, total: number): string {
+  if (busy === 0) return "livre";
+  if (total > 0 && busy >= total) return "tudo ocupado";
+  return busy === 1 ? "1 bangalô ocupado" : `${busy} bangalôs ocupados`;
 }
 
 /**
@@ -31,7 +41,15 @@ interface DatePickerProps {
  * Celular: folha que sobe de baixo. Desktop: janela no centro. Usa <dialog> nativo
  * (foco preso, Esc fecha, leitor de tela anuncia como diálogo).
  */
-export function DatePicker({ selected, today, children, label = "Escolher data no calendário", className }: DatePickerProps) {
+export function DatePicker({
+  selected,
+  today,
+  children,
+  label = "Escolher data no calendário",
+  className,
+  occupancy = {},
+  chalets = 0,
+}: DatePickerProps) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [month, setMonth] = useState(selected);
@@ -103,32 +121,64 @@ export function DatePicker({ selected, today, children, label = "Escolher data n
             <tbody>
               {weeks.map((week) => (
                 <tr key={week[0]?.date}>
-                  {week.map((cell) => (
-                    <td key={cell.date} className="p-0">
-                      <button
-                        type="button"
-                        onClick={() => pick(cell.date)}
-                        aria-label={dayFormatter.format(new Date(`${cell.date}T00:00:00Z`))}
-                        aria-current={cell.isSelected ? "date" : undefined}
-                        className={cn(
-                          "flex aspect-square w-full min-h-10 items-center justify-center rounded-2xl text-[15px] font-semibold tabular-nums transition-colors",
-                          cell.isSelected
-                            ? "bg-primary text-on-primary"
-                            : cell.isToday
-                              ? "bg-primary-soft text-primary-ink"
-                              : cell.inMonth
-                                ? "text-ink hover:bg-subtle"
-                                : "text-ink-muted/50 hover:bg-subtle",
-                        )}
-                      >
-                        {cell.dayNumber}
-                      </button>
-                    </td>
-                  ))}
+                  {week.map((cell) => {
+                    const busy = occupancy[cell.date] ?? 0;
+                    const full = chalets > 0 && busy >= chalets;
+                    return (
+                      <td key={cell.date} className="p-0">
+                        <button
+                          type="button"
+                          onClick={() => pick(cell.date)}
+                          aria-label={`${dayFormatter.format(new Date(`${cell.date}T00:00:00Z`))}, ${occupancyLabel(busy, chalets)}`}
+                          aria-current={cell.isSelected ? "date" : undefined}
+                          className={cn(
+                            "relative flex aspect-square w-full min-h-10 flex-col items-center justify-center rounded-2xl text-[15px] font-semibold tabular-nums transition-colors",
+                            cell.isSelected
+                              ? "bg-primary text-on-primary"
+                              : cell.isToday
+                                ? "bg-primary-soft text-primary-ink"
+                                : busy > 0 && cell.inMonth
+                                  ? "bg-accent-soft text-accent-ink hover:bg-accent-soft/70"
+                                  : cell.inMonth
+                                    ? "text-ink hover:bg-subtle"
+                                    : "text-ink-muted/50 hover:bg-subtle",
+                          )}
+                        >
+                          {cell.dayNumber}
+                          {busy > 0 ? (
+                            <span aria-hidden="true" className="absolute bottom-1.5 flex gap-0.5">
+                              <span className={cn("size-1.5 rounded-full", cell.isSelected ? "bg-on-primary" : "bg-accent-ink")} />
+                              {full ? (
+                                <span className={cn("size-1.5 rounded-full", cell.isSelected ? "bg-on-primary" : "bg-accent-ink")} />
+                              ) : null}
+                            </span>
+                          ) : null}
+                        </button>
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
           </table>
+
+          {chalets > 0 ? (
+            <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="size-2 rounded-full bg-accent-ink" />
+                Com reserva
+              </span>
+              {chalets > 1 ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className="flex gap-0.5">
+                    <span className="size-2 rounded-full bg-accent-ink" />
+                    <span className="size-2 rounded-full bg-accent-ink" />
+                  </span>
+                  Todos ocupados
+                </span>
+              ) : null}
+            </p>
+          ) : null}
 
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" onClick={close}>

@@ -1,5 +1,6 @@
 // API pública da feature (para Server Components).
-export { createReservation, changeReservationStatus } from "./actions";
+export { changeMainGuest, createReservation, changeReservationStatus } from "./actions";
+export { ChangeMainGuest } from "./components/change-main-guest";
 export { DeleteReservationCard } from "./components/delete-reservation-card";
 export { NewReservationForm } from "./components/new-reservation/new-reservation-form";
 export { ReservationDetail } from "./components/reservation-detail";

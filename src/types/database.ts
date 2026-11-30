@@ -580,6 +580,15 @@ export type Database = {
         Args: { payload: Json };
         Returns: string;
       };
+      change_main_guest: {
+        Args: {
+          p_reservation: string;
+          p_guest: string | null;
+          p_new_guest: Json | null;
+          p_keep_previous: boolean;
+        };
+        Returns: string;
+      };
       chalet_is_available: {
         Args: {
           p_chalet_id: string;
