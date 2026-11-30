@@ -63,7 +63,7 @@ export function CommissionCard({
   const { paidOn } = commission;
   const paid = paidOn !== null;
   const share = describeCommissionShare(commission.amount, lodging);
-  const subtitle = [share, commission.brokerPhone].filter(Boolean).join(" · ");
+  const firstName = commission.brokerName.trim().split(/s+/)[0] ?? commission.brokerName;
   const whatsapp = whatsappUrl(
     commission.brokerPhone,
     `Olá, ${commission.brokerName}! Sobre a comissão da reserva: ${formatCurrency(commission.amount)}.`,
@@ -114,8 +114,14 @@ export function CommissionCard({
               <span className="block truncate text-[15px] font-semibold">
                 {commission.brokerName}
               </span>
-              {subtitle ? (
-                <span className="text-ink-muted block text-[13px] break-words">{subtitle}</span>
+              {share || commission.brokerPhone ? (
+                <span className="text-ink-muted block text-[13px] break-words">
+                  {share}
+                  {share && commission.brokerPhone ? " · " : null}
+                  {commission.brokerPhone ? (
+                    <span className="whitespace-nowrap">{commission.brokerPhone}</span>
+                  ) : null}
+                </span>
               ) : null}
             </span>
           </span>
@@ -139,10 +145,15 @@ export function CommissionCard({
           href={whatsapp}
           target="_blank"
           rel="noreferrer"
-          className={buttonVariants({ variant: "soft", block: true, className: "mb-3" })}
+          className={buttonVariants({
+            variant: "soft",
+            block: true,
+            className: "mb-3 min-w-0 whitespace-normal",
+          })}
+          aria-label={`Falar com ${commission.brokerName} no WhatsApp`}
         >
           <MessageCircle aria-hidden="true" />
-          Falar com {commission.brokerName} no WhatsApp
+          Falar com {firstName} no WhatsApp
         </a>
       ) : null}
 
