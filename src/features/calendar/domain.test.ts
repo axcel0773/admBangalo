@@ -6,6 +6,8 @@ import {
   buildDays,
   buildMonthGrid,
   nightOccupancy,
+  checkoutsByDay,
+  checkoutChaletIds,
   shiftCalendarMonth,
   occupiedChaletIds,
   toBlockSegment,
@@ -175,5 +177,29 @@ describe("ocupação no seletor de data", () => {
       "2026-12-02",
     );
     expect(occupancy).toEqual({ "2026-12-01": 1 });
+  });
+});
+
+describe("saídas no calendário", () => {
+  const stays = [
+    { chalet_id: "asahi", check_out: "2027-01-12", status: "confirmed" as const },
+    { chalet_id: "sora", check_out: "2027-01-12", status: "confirmed" as const },
+    { chalet_id: "sora", check_out: "2027-01-03", status: "cancelled" as const },
+    { chalet_id: "asahi", check_out: "2027-03-01", status: "confirmed" as const },
+  ];
+
+  it("lista os bangalôs que saem em cada dia, sem canceladas e dentro do período", () => {
+    const names = new Map([
+      ["asahi", "Bangalô Asahi 03"],
+      ["sora", "Bangalô Sora"],
+    ]);
+    expect(checkoutsByDay(stays, names, "2027-01-01", "2027-02-01")).toEqual({
+      "2027-01-12": ["Bangalô Asahi 03", "Bangalô Sora"],
+    });
+  });
+
+  it("ids dos bangalôs que saem no dia", () => {
+    expect(checkoutChaletIds(stays, "2027-01-12")).toEqual(["asahi", "sora"]);
+    expect(checkoutChaletIds(stays, "2027-01-03")).toEqual([]);
   });
 });

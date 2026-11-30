@@ -4,7 +4,7 @@ import { paths } from "@/components/layout/navigation";
 import { cn } from "@/lib/cn";
 import type { IsoDate } from "@/lib/dates";
 
-import { occupiedChaletIds, type CalendarChalet, type CalendarDay, type CalendarStay } from "../domain";
+import { checkoutChaletIds, occupiedChaletIds, type CalendarChalet, type CalendarDay, type CalendarStay } from "../domain";
 
 interface WeekStripProps {
   days: CalendarDay[];
@@ -14,7 +14,7 @@ interface WeekStripProps {
   stays: CalendarStay[];
 }
 
-/** Celular: 7 dias para tocar, com um ponto por bangalô ocupado na noite. */
+/** Celular: 7 dias para tocar, com um ponto por bangalô ocupado na noite e um vermelho quando alguém sai. */
 export function WeekStrip({ days, start, selected, chalets, stays }: WeekStripProps) {
   const colorById = new Map(chalets.map((chalet) => [chalet.id, chalet.color]));
 
@@ -23,12 +23,15 @@ export function WeekStrip({ days, start, selected, chalets, stays }: WeekStripPr
       {days.map((day) => {
         const active = day.date === selected;
         const occupied = occupiedChaletIds(stays, day.date);
+        const leaving = checkoutChaletIds(stays, day.date);
         return (
           <Link
             key={day.date}
             href={paths.calendar({ start, day: day.date })}
             aria-current={active ? "date" : undefined}
-            aria-label={`${day.weekday} ${day.dayNumber}, ${occupied.length} de ${chalets.length} bangalôs ocupados`}
+            aria-label={`${day.weekday} ${day.dayNumber}, ${occupied.length} de ${chalets.length} bangalôs ocupados${
+              leaving.length > 0 ? `, ${leaving.length === 1 ? "1 saída" : `${leaving.length} saídas`}` : ""
+            }`}
             className={cn(
               "flex h-16 flex-col items-center justify-center gap-1 rounded-2xl",
               active ? "bg-primary text-on-primary shadow-[0_8px_18px_rgb(31_111_178/0.3)]" : day.isWeekend && "bg-subtle",
@@ -53,6 +56,9 @@ export function WeekStrip({ days, start, selected, chalets, stays }: WeekStripPr
                   style={{ backgroundColor: active ? "var(--color-on-primary)" : (colorById.get(chaletId) ?? "var(--color-primary)") }}
                 />
               ))}
+              {leaving.length > 0 ? (
+                <span className={cn("size-1.5 rounded-full bg-checkout", active && "ring-1 ring-on-primary")} />
+              ) : null}
             </span>
           </Link>
         );
