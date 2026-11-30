@@ -74,7 +74,7 @@ export function CommissionCard({
       <div className="flex flex-col">
         <InlineEdit
           label={`comissão de ${formatCurrency(commission.amount)}`}
-          rowClassName="flex items-center gap-3"
+          rowClassName="flex flex-wrap items-center gap-x-3 gap-y-2"
           editor={
             <CommissionEditForm
               action={save}
@@ -108,16 +108,18 @@ export function CommissionCard({
             </ActionForm>
           }
         >
-          <Avatar name={commission.brokerName} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-semibold">
-              {commission.brokerName}
+          <span className="flex min-w-0 basis-full items-center gap-3">
+            <Avatar name={commission.brokerName} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold">
+                {commission.brokerName}
+              </span>
+              {subtitle ? (
+                <span className="text-ink-muted block text-[13px] break-words">{subtitle}</span>
+              ) : null}
             </span>
-            {subtitle ? (
-              <span className="text-ink-muted block text-xs break-words">{subtitle}</span>
-            ) : null}
           </span>
-          <Money value={commission.amount} className="font-display text-lg font-semibold" />
+          <Money value={commission.amount} className="font-display flex-1 text-lg font-semibold" />
         </InlineEdit>
       </div>
 

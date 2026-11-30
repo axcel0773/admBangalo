@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, HandCoins, Plus } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -24,13 +24,18 @@ const METHOD_OPTIONS = Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]
   label,
 }));
 
-/** Fecha o painel quando a ação devolve sucesso (ajuste de estado na renderização, sem efeito). */
+/** Fecha o painel quando a ação devolve sucesso (uma vez por resposta). */
 function useCloseOnSuccess(state: FormState, close: () => void) {
-  const [handled, setHandled] = useState(state);
-  if (state !== handled) {
-    setHandled(state);
-    if (state.status === "success") close();
-  }
+  const handled = useRef(state);
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  });
+  useEffect(() => {
+    if (state === handled.current) return;
+    handled.current = state;
+    if (state.status === "success") closeRef.current();
+  }, [state]);
 }
 
 interface CommissionFieldsFormProps {
