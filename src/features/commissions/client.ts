@@ -5,3 +5,4 @@ export {
   NewReservationCommission,
   type CommissionDraft,
 } from "./components/new-reservation-commission";
+export { findBrokerByName, type Broker } from "./domain";

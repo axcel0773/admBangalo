@@ -1,4 +1,4 @@
-import { FileText, House, LogOut, Receipt, Tag, UserRound, Users } from "lucide-react";
+import { FileText, Handshake, House, LogOut, Receipt, Tag, UserRound, Users } from "lucide-react";
 import type { Metadata } from "next";
 
 import { routes } from "@/components/layout/navigation";
@@ -18,7 +18,11 @@ import { pluralize } from "@/lib/format";
 export const metadata: Metadata = { title: "Configurações" };
 
 export default async function SettingsPage() {
-  const [owner, chalets, notifications] = await Promise.all([requireOwner(), listChalets(), getNotificationSettings()]);
+  const [owner, chalets, notifications] = await Promise.all([
+    requireOwner(),
+    listChalets(),
+    getNotificationSettings(),
+  ]);
 
   return (
     <>
@@ -28,47 +32,81 @@ export default async function SettingsPage() {
           <Avatar name={owner.fullName} src={owner.avatarUrl} color="#F29A3E" size="lg" />
           <div className="min-w-0 flex-1">
             <p className="font-display text-lg font-semibold">{owner.fullName}</p>
-            <p className="truncate text-sm text-ink-muted">{owner.email}</p>
+            <p className="text-ink-muted truncate text-sm">{owner.email}</p>
           </div>
         </Card>
 
         <ListCard>
           <ListRow
             href={routes.chalets}
-            leading={<IconTile><House /></IconTile>}
+            leading={
+              <IconTile>
+                <House />
+              </IconTile>
+            }
             title="Bangalôs"
             subtitle={`${pluralize(chalets.length, "bangalô cadastrado", "bangalôs cadastrados")} · capacidade, diária, horários`}
           />
           <ListRow
             href={routes.fees}
-            leading={<IconTile tone="neutral"><Receipt /></IconTile>}
+            leading={
+              <IconTile tone="neutral">
+                <Receipt />
+              </IconTile>
+            }
             title="Taxas"
             subtitle="Limpeza, pet e energia: quanto e como cobrar"
           />
           <ListRow
             href={routes.packages}
-            leading={<IconTile tone="neutral"><Tag /></IconTile>}
+            leading={
+              <IconTile tone="neutral">
+                <Tag />
+              </IconTile>
+            }
             title="Pacotes"
             subtitle="Valores fechados: fim de semana, feriado…"
+          />
+          <ListRow
+            href={routes.brokers}
+            leading={
+              <IconTile tone="neutral">
+                <Handshake />
+              </IconTile>
+            }
+            title="Corretores"
+            subtitle="Nome e WhatsApp de quem traz hóspedes"
           />
           {/* Atalhos que no computador ficam no menu lateral; no celular moram aqui. */}
           <ListRow
             href={routes.guests}
             itemClassName="md:hidden"
-            leading={<IconTile tone="neutral"><Users /></IconTile>}
+            leading={
+              <IconTile tone="neutral">
+                <Users />
+              </IconTile>
+            }
             title="Hóspedes"
             subtitle="Cadastro, histórico e contato"
           />
           <ListRow
             href={routes.quotes}
             itemClassName="md:hidden"
-            leading={<IconTile tone="neutral"><FileText /></IconTile>}
+            leading={
+              <IconTile tone="neutral">
+                <FileText />
+              </IconTile>
+            }
             title="Orçamentos"
             subtitle="Simulações enviadas aos hóspedes"
           />
           <ListRow
             href={routes.profile}
-            leading={<IconTile tone="neutral"><UserRound /></IconTile>}
+            leading={
+              <IconTile tone="neutral">
+                <UserRound />
+              </IconTile>
+            }
             title="Perfil"
             subtitle="Foto, nome, nome do negócio e chave Pix"
           />
@@ -76,7 +114,9 @@ export default async function SettingsPage() {
 
         <CardSection title="Aparência" titleId="settings-theme">
           <ThemeChooser />
-          <p className="mt-3 text-xs text-ink-muted">Automático segue o modo claro ou escuro do aparelho. A escolha vale só neste aparelho.</p>
+          <p className="text-ink-muted mt-3 text-xs">
+            Automático segue o modo claro ou escuro do aparelho. A escolha vale só neste aparelho.
+          </p>
         </CardSection>
 
         <CardSection title="Notificações" titleId="settings-notifications">

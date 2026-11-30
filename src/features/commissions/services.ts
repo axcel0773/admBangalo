@@ -4,7 +4,7 @@ import type { IsoDate } from "@/lib/dates";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { createCommissionsRepository, type CommissionRow } from "./data/commissions.repository";
-import { uniqueBrokerNames } from "./domain";
+import type { Broker } from "./domain";
 
 export type { CommissionRow };
 
@@ -12,9 +12,18 @@ export async function commissionsRepository() {
   return createCommissionsRepository(await createSupabaseServerClient());
 }
 
-/** Corretores já usados, para sugerir no campo de nome. */
-export async function listBrokerNames(): Promise<string[]> {
-  return uniqueBrokerNames(await (await commissionsRepository()).listBrokerNames());
+/** Corretores cadastrados, para sugerir no campo de nome. */
+export async function listBrokers(): Promise<Broker[]> {
+  return (await commissionsRepository()).listBrokers();
+}
+
+export async function getBroker(id: string): Promise<Broker | null> {
+  return (await commissionsRepository()).findBroker(id);
+}
+
+/** Quantas reservas cada corretor tem (id do corretor → total). */
+export async function countReservationsByBroker(): Promise<Map<string, number>> {
+  return (await commissionsRepository()).countReservationsByBroker();
 }
 
 /** Comissões pagas entre `from` e `to` (entram nas despesas do mês). */

@@ -9,13 +9,18 @@ import { FormAlert } from "@/components/ui/form-alert";
 import { FormSection } from "@/components/ui/form-layout";
 import { StepIndicator } from "@/components/ui/step-indicator";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { blockWarning, overlappingBlocks, type ChaletBlock } from "@/features/availability/domain/blocks";
+import {
+  blockWarning,
+  overlappingBlocks,
+  type ChaletBlock,
+} from "@/features/availability/domain/blocks";
 import { MAX_CHALET_GUESTS } from "@/features/chalets/domain";
 import {
   commissionDraftProblem,
   emptyCommissionDraft,
   NewReservationCommission,
   type CommissionDraft,
+  type Broker,
 } from "@/features/commissions/client";
 import type { PackageOption } from "@/features/packages/domain";
 import { cn } from "@/lib/cn";
@@ -53,6 +58,7 @@ const FIELD_STEP: Record<string, number> = {
   new_guest_document: 1,
   companions: 1,
   broker_name: 1,
+  broker_phone: 1,
   commission_amount: 1,
   commission_paid_on: 1,
   commission_method: 1,
@@ -73,7 +79,7 @@ interface NewReservationFormProps {
   blocks: ChaletBlock[];
   packages: PackageOption[];
   /** Corretores já usados, sugeridos no passo Hóspedes. */
-  brokers: string[];
+  brokers: Broker[];
   today: IsoDate;
   prefill: {
     chaletId?: string;
@@ -113,10 +119,13 @@ export function NewReservationForm({
   const [chaletId, setChaletId] = useState(initialChalet?.id ?? "");
   const [checkIn, setCheckIn] = useState<string>(initialCheckIn);
   const maxGuests = initialChalet?.max_guests ?? MAX_CHALET_GUESTS;
-  const prefillCheckOut = prefill.checkOut && prefill.checkOut > initialCheckIn ? prefill.checkOut : undefined;
+  const prefillCheckOut =
+    prefill.checkOut && prefill.checkOut > initialCheckIn ? prefill.checkOut : undefined;
   const [checkOut, setCheckOut] = useState<string>(prefillCheckOut ?? addDays(initialCheckIn, 2));
   const [adults, setAdults] = useState(Math.min(Math.max(prefill.adults ?? 2, 1), maxGuests));
-  const [children, setChildren] = useState(Math.min(prefill.children ?? 0, Math.max(maxGuests - Math.max(prefill.adults ?? 2, 1), 0)));
+  const [children, setChildren] = useState(
+    Math.min(prefill.children ?? 0, Math.max(maxGuests - Math.max(prefill.adults ?? 2, 1), 0)),
+  );
   const [source, setSource] = useState("whatsapp");
   const [guestMode, setGuestMode] = useState<GuestMode>(
     prefill.guestName ? "new" : prefill.guestId || guests.length > 0 ? "existing" : "new",
@@ -131,9 +140,13 @@ export function NewReservationForm({
   const [commission, setCommission] = useState<CommissionDraft>(() => emptyCommissionDraft(today));
   // Diária: segue a sugestão (base ou média da temporada) até o dono digitar outra.
   // Vindo de um orçamento, a diária dele vale como se o dono tivesse digitado.
-  const [nightlyRate, setNightlyRate] = useState(formatMoneyInput(prefill.pricing?.nightlyRate ?? null));
+  const [nightlyRate, setNightlyRate] = useState(
+    formatMoneyInput(prefill.pricing?.nightlyRate ?? null),
+  );
   const [rateTouched, setRateTouched] = useState(prefill.pricing?.nightlyRate !== undefined);
-  const [discount, setDiscount] = useState(prefill.pricing?.discount ? formatMoneyInput(prefill.pricing.discount) : "");
+  const [discount, setDiscount] = useState(
+    prefill.pricing?.discount ? formatMoneyInput(prefill.pricing.discount) : "",
+  );
   const pricing = useLodgingPricing(packages, prefill.pricing);
   const [notes, setNotes] = useState("");
   const [confirmed, setConfirmed] = useState(true);
@@ -153,7 +166,10 @@ export function NewReservationForm({
   const suggestedRate = breakdown?.average ?? chalet?.base_nightly_rate ?? 0;
   const rateText = rateTouched ? nightlyRate : formatMoneyInput(suggestedRate);
   const rate = parseMoney(rateText) ?? 0;
-  const blocked = chalet && nights > 0 ? blockWarning(overlappingBlocks(blocks, chalet.id, checkIn, checkOut)) : null;
+  const blocked =
+    chalet && nights > 0
+      ? blockWarning(overlappingBlocks(blocks, chalet.id, checkIn, checkOut))
+      : null;
   const minNightsWarning = breakdown?.minNightsIssue
     ? `A temporada “${breakdown.minNightsIssue.label}” pede no mínimo ${pluralize(breakdown.minNightsIssue.minNights, "noite", "noites")}.`
     : null;
@@ -182,7 +198,8 @@ export function NewReservationForm({
   const companionSlots = Math.max(adults + children - 1, 0);
   const visibleCompanions = Array.from(
     { length: companionSlots },
-    (_, index): CompanionDraft => companions[index] ?? { full_name: "", is_child: index >= companionSlots - children },
+    (_, index): CompanionDraft =>
+      companions[index] ?? { full_name: "", is_child: index >= companionSlots - children },
   );
 
   // Erro vindo do servidor: volta para a etapa do primeiro campo com problema.
@@ -224,7 +241,8 @@ export function NewReservationForm({
     }
     if (index === 1) {
       if (guestMode === "existing" && !guestId) return "Escolha o hóspede responsável.";
-      if (guestMode === "new" && !newGuest.full_name.trim()) return "Informe o nome do responsável.";
+      if (guestMode === "new" && !newGuest.full_name.trim())
+        return "Informe o nome do responsável.";
       return commissionDraftProblem(commission);
     }
     return null;
@@ -254,7 +272,10 @@ export function NewReservationForm({
 
       <FormAlert state={state} />
       {stepError ? (
-        <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm font-semibold text-danger-ink">
+        <p
+          role="alert"
+          className="bg-danger-soft text-danger-ink rounded-xl px-4 py-3 text-sm font-semibold"
+        >
           {stepError}
         </p>
       ) : null}
@@ -323,7 +344,8 @@ export function NewReservationForm({
                 draft={commission}
                 onChange={setCommission}
                 brokers={brokers}
-                total={quote?.total ?? 0}
+                lodging={quote?.lodging ?? 0}
+                chargesTotal={quote?.chargesTotal ?? 0}
                 today={today}
                 error={error}
               />
@@ -357,8 +379,16 @@ export function NewReservationForm({
                   nights={nights}
                   nightlyRate={rate}
                   discount={discountValue}
-                  packageName={pricing.mode === "package" ? (pricing.packageName ?? DEFAULT_PACKAGE_NAME) : null}
-                  seasonGroups={breakdown?.seasonal && !rateTouched && pricing.mode === "nightly" ? breakdown.groups : undefined}
+                  packageName={
+                    pricing.mode === "package"
+                      ? (pricing.packageName ?? DEFAULT_PACKAGE_NAME)
+                      : null
+                  }
+                  seasonGroups={
+                    breakdown?.seasonal && !rateTouched && pricing.mode === "nightly"
+                      ? breakdown.groups
+                      : undefined
+                  }
                 />
               </Card>
             ) : null}
@@ -375,7 +405,13 @@ export function NewReservationForm({
               adults={adults}
               childrenCount={children}
               total={quote ? quote.total : null}
-              brokerName={commission.enabled ? commission.brokerName.trim() || null : null}
+              brokerName={
+                commission.enabled
+                  ? [commission.brokerName.trim(), commission.brokerPhone.trim()]
+                      .filter(Boolean)
+                      .join(" · ") || null
+                  : null
+              }
             />
           </div>
         </div>
@@ -383,18 +419,24 @@ export function NewReservationForm({
         {/* Desktop: resumo sempre visível ao lado */}
         <aside aria-label="Resumo da reserva" className="hidden lg:sticky lg:top-6 lg:block">
           <Card className="p-6">
-            <p className="mb-3 font-display text-lg font-semibold">{chalet?.name ?? "Resumo"}</p>
+            <p className="font-display mb-3 text-lg font-semibold">{chalet?.name ?? "Resumo"}</p>
             {quote ? (
               <QuoteSummary
-                  quote={quote}
-                  nights={nights}
-                  nightlyRate={rate}
-                  discount={discountValue}
-                  packageName={pricing.mode === "package" ? (pricing.packageName ?? DEFAULT_PACKAGE_NAME) : null}
-                  seasonGroups={breakdown?.seasonal && !rateTouched && pricing.mode === "nightly" ? breakdown.groups : undefined}
-                />
+                quote={quote}
+                nights={nights}
+                nightlyRate={rate}
+                discount={discountValue}
+                packageName={
+                  pricing.mode === "package" ? (pricing.packageName ?? DEFAULT_PACKAGE_NAME) : null
+                }
+                seasonGroups={
+                  breakdown?.seasonal && !rateTouched && pricing.mode === "nightly"
+                    ? breakdown.groups
+                    : undefined
+                }
+              />
             ) : (
-              <p className="text-sm text-ink-muted">Escolha bangalô e datas para ver os valores.</p>
+              <p className="text-ink-muted text-sm">Escolha bangalô e datas para ver os valores.</p>
             )}
           </Card>
         </aside>
@@ -403,20 +445,27 @@ export function NewReservationForm({
       {/* Barra de ações: fixa acima da navegação no celular */}
       {/* Celular: no 1º passo, valor ao lado do botão; depois, o valor vai para uma linha própria
           em cima, para "Voltar" e o botão principal caberem lado a lado sem cobrir o valor. */}
-      <div className="keyboard-static sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line bg-surface/95 px-4 pt-3 pb-8 backdrop-blur md:static md:mx-0 md:flex-nowrap md:justify-end md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+      <div className="keyboard-static border-line bg-surface/95 sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t px-4 pt-3 pb-8 backdrop-blur md:static md:mx-0 md:flex-nowrap md:justify-end md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
         <div
           className={cn(
             "min-w-0 md:hidden",
             step > 0 ? "flex basis-full items-baseline justify-between gap-3" : "flex-1",
           )}
         >
-          <p className="text-xs text-ink-muted">Previsto{nights > 0 ? ` · ${pluralize(nights, "noite", "noites")}` : ""}</p>
+          <p className="text-ink-muted text-xs">
+            Previsto{nights > 0 ? ` · ${pluralize(nights, "noite", "noites")}` : ""}
+          </p>
           <p className="font-display text-xl leading-tight font-semibold whitespace-nowrap">
             {quote ? formatCurrency(quote.total) : "—"}
           </p>
         </div>
         {step > 0 ? (
-          <Button variant="secondary" size="lg" onClick={goBack} className="flex-1 px-3 md:flex-none md:px-5">
+          <Button
+            variant="secondary"
+            size="lg"
+            onClick={goBack}
+            className="flex-1 px-3 md:flex-none md:px-5"
+          >
             <ChevronLeft aria-hidden="true" />
             Voltar
           </Button>

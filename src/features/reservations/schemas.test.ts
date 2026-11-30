@@ -22,7 +22,10 @@ describe("newReservationSchema", () => {
       guest_mode: "new",
       new_guest_name: "Ana Teste",
       new_guest_phone: "(11) 90000-0000",
-      companions: JSON.stringify([{ full_name: "Bia", is_child: false }, { full_name: "", is_child: true }]),
+      companions: JSON.stringify([
+        { full_name: "Bia", is_child: false },
+        { full_name: "", is_child: true },
+      ]),
     });
 
     expect(parsed.nightly_rate).toBe(350);
@@ -35,7 +38,11 @@ describe("newReservationSchema", () => {
   });
 
   it("exige o hóspede escolhido no modo existente", () => {
-    const result = newReservationSchema.safeParse({ ...base, guest_mode: "existing", main_guest_id: "" });
+    const result = newReservationSchema.safeParse({
+      ...base,
+      guest_mode: "existing",
+      main_guest_id: "",
+    });
     expect(result.success).toBe(false);
     expect(result.error?.issues.map((issue) => issue.path.join("."))).toContain("main_guest_id");
   });
@@ -69,14 +76,33 @@ describe("newReservationSchema", () => {
   });
 
   it("por diária não manda pacote, mesmo que o campo venha preenchido", () => {
-    const parsed = newReservationSchema.parse({ ...base, package_total: "999", guest_mode: "new", new_guest_name: "Ana" });
-    expect(toCreateReservationPayload(parsed)).toMatchObject({ nightly_rate: 350, package_name: null, package_total: null });
+    const parsed = newReservationSchema.parse({
+      ...base,
+      package_total: "999",
+      guest_mode: "new",
+      new_guest_name: "Ana",
+    });
+    expect(toCreateReservationPayload(parsed)).toMatchObject({
+      nightly_rate: 350,
+      package_name: null,
+      package_total: null,
+    });
   });
 
   it("exige o valor do pacote no modo pacote e a diária no modo diária", () => {
-    const pkg = newReservationSchema.safeParse({ ...base, pricing_mode: "package", guest_mode: "new", new_guest_name: "Ana" });
+    const pkg = newReservationSchema.safeParse({
+      ...base,
+      pricing_mode: "package",
+      guest_mode: "new",
+      new_guest_name: "Ana",
+    });
     expect(pkg.error?.issues.map((issue) => issue.path.join("."))).toEqual(["package_total"]);
-    const nightly = newReservationSchema.safeParse({ ...base, nightly_rate: "", guest_mode: "new", new_guest_name: "Ana" });
+    const nightly = newReservationSchema.safeParse({
+      ...base,
+      nightly_rate: "",
+      guest_mode: "new",
+      new_guest_name: "Ana",
+    });
     expect(nightly.error?.issues.map((issue) => issue.path.join("."))).toEqual(["nightly_rate"]);
   });
 });
@@ -85,7 +111,11 @@ describe("comissão do corretor na nova reserva", () => {
   const guest = { ...base, guest_mode: "new", new_guest_name: "Ana Teste" };
 
   it("sem o interruptor, não manda comissão (mesmo com campos sobrando)", () => {
-    const parsed = newReservationSchema.parse({ ...guest, broker_name: "Carlos", commission_amount: "120" });
+    const parsed = newReservationSchema.parse({
+      ...guest,
+      broker_name: "Carlos",
+      commission_amount: "120",
+    });
     expect(toCreateReservationPayload(parsed)).toMatchObject({ commission: null });
   });
 
@@ -117,8 +147,50 @@ describe("comissão do corretor na nova reserva", () => {
     });
   });
 
+  it("leva o WhatsApp do corretor", () => {
+    const parsed = newReservationSchema.parse({
+      ...guest,
+      has_commission: "on",
+      broker_name: "Débora",
+      broker_phone: "(73) 99812-3456",
+      commission_amount: "300",
+    });
+    expect(toCreateReservationPayload(parsed)).toMatchObject({
+      commission: { broker_name: "Débora", broker_phone: "(73) 99812-3456", amount: 300 },
+    });
+  });
+
+  it("sem WhatsApp manda null", () => {
+    const parsed = newReservationSchema.parse({
+      ...guest,
+      has_commission: "on",
+      broker_name: "Débora",
+      commission_amount: "300",
+    });
+    expect(toCreateReservationPayload(parsed)).toMatchObject({
+      commission: { broker_phone: null },
+    });
+  });
+
+  it("WhatsApp inválido dá erro em broker_phone", () => {
+    const result = newReservationSchema.safeParse({
+      ...guest,
+      has_commission: "on",
+      broker_name: "Débora",
+      broker_phone: "123",
+      commission_amount: "300",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.path.join("."))).toContain("broker_phone");
+  });
+
   it("interruptor ligado exige nome e valor", () => {
-    const result = newReservationSchema.safeParse({ ...guest, has_commission: "on", broker_name: "", commission_amount: "" });
+    const result = newReservationSchema.safeParse({
+      ...guest,
+      has_commission: "on",
+      broker_name: "",
+      commission_amount: "",
+    });
     expect(result.success).toBe(false);
     const paths = result.error?.issues.map((issue) => issue.path.join("."));
     expect(paths).toContain("broker_name");

@@ -15,9 +15,14 @@ import {
   taxDefaults,
 } from "@/features/billing";
 import { requireOwner } from "@/features/auth/session";
-import { CommissionCard, commissionOf, listBrokerNames } from "@/features/commissions";
+import { CommissionCard, commissionOf, listBrokers } from "@/features/commissions";
 import { listFees } from "@/features/fees";
-import { DeleteReservationCard, getReservationDetail, ReservationDetail } from "@/features/reservations";
+import {
+  DeleteReservationCard,
+  getReservationDetail,
+  ReservationDetail,
+} from "@/features/reservations";
+import { roundMoney } from "@/features/reservations/domain";
 import { todayIso } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Reserva" };
@@ -27,7 +32,7 @@ export default async function ReservationPage({ params }: { params: Promise<{ id
   const [detail, owner, brokers, fees] = await Promise.all([
     getReservationDetail(id),
     requireOwner(),
-    listBrokerNames(),
+    listBrokers(),
     listFees(),
   ]);
   if (!detail) notFound();
@@ -110,8 +115,12 @@ export default async function ReservationPage({ params }: { params: Promise<{ id
               />
               <CommissionCard
                 reservationId={id}
-                commission={commissionOf(reservation)}
-                total={financials.grand_total}
+                commission={commissionOf(
+                  reservation,
+                  brokers.find((b) => b.id === reservation.broker_id)?.phone ?? null,
+                )}
+                lodging={financials.lodging_total}
+                chargesTotal={roundMoney(financials.grand_total - financials.lodging_total)}
                 cancelled={cancelled}
                 brokers={brokers}
                 today={todayIso()}

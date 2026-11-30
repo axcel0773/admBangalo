@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { isoDate, money } from "@/lib/validation";
+import { phoneProblem } from "@/lib/masks";
+import { isoDate, money, phone, requiredText } from "@/lib/validation";
 
 export const COMMISSION_METHODS = [
   "pix",
@@ -26,9 +27,14 @@ const amount = money("Comissão").refine(
 const method = z.enum(COMMISSION_METHODS, { message: "Escolha a forma de pagamento" });
 
 /** Corretor e valor (adicionar ou corrigir pela tela da reserva). */
-export const commissionSchema = z.object({ broker_name: brokerName, amount });
+export const commissionSchema = z.object({ broker_name: brokerName, broker_phone: phone, amount });
 
 export type CommissionInput = z.infer<typeof commissionSchema>;
+
+/** Cadastro do corretor (Configurações › Corretores). */
+export const brokerSchema = z.object({ name: requiredText("Nome", 80), phone });
+
+export type BrokerInput = z.infer<typeof brokerSchema>;
 
 /** Marcar a comissão como paga. */
 export const commissionPaymentSchema = z.object({ paid_on: isoDate("Data"), method });
@@ -45,6 +51,7 @@ export const newReservationCommissionFields = {
     .optional()
     .transform((value) => value === "on" || value === "true"),
   broker_name: z.string().trim().max(80, "Nome do corretor tem no máximo 80 caracteres").optional(),
+  broker_phone: z.string().trim().max(20).optional(),
   commission_amount: z.string().optional(),
   commission_status: z.enum(["pending", "paid"]).default("pending"),
   commission_paid_on: z.string().optional(),
@@ -54,6 +61,7 @@ export const newReservationCommissionFields = {
 export interface NewReservationCommissionInput {
   has_commission: boolean;
   broker_name?: string;
+  broker_phone?: string;
   commission_amount?: string;
   commission_status: "pending" | "paid";
   commission_paid_on?: string;
@@ -62,6 +70,7 @@ export interface NewReservationCommissionInput {
 
 export interface CommissionPayload {
   broker_name: string;
+  broker_phone: string | null;
   amount: number;
   paid_on: string | null;
   method: (typeof COMMISSION_METHODS)[number] | null;
@@ -84,6 +93,9 @@ export function resolveNewReservationCommission(
       path: ["broker_name"],
       message: name.error.issues[0]?.message ?? "Informe o nome do corretor",
     });
+
+  const phoneIssue = phoneProblem(input.broker_phone ?? "");
+  if (phoneIssue) ctx?.addIssue({ code: "custom", path: ["broker_phone"], message: phoneIssue });
 
   const value = amount.safeParse(input.commission_amount ?? "");
   if (!value.success) {
@@ -115,6 +127,12 @@ export function resolveNewReservationCommission(
       });
   }
 
-  if (!name.success || !value.success) return null;
-  return { broker_name: name.data, amount: value.data, paid_on: paidOn, method: paidMethod };
+  if (!name.success || !value.success || phoneIssue) return null;
+  return {
+    broker_name: name.data,
+    broker_phone: input.broker_phone?.trim() || null,
+    amount: value.data,
+    paid_on: paidOn,
+    method: paidMethod,
+  };
 }

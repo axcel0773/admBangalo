@@ -7,13 +7,18 @@ import { SelectField } from "@/components/ui/select-field";
 import { SwitchField } from "@/components/ui/switch-field";
 import { PAYMENT_METHOD_LABELS } from "@/features/billing/domain/payments";
 
-import { BrokerNameField, CommissionAmountField } from "./commission-fields";
+import type { Broker } from "../domain";
+import { BrokerNameField, BrokerPhoneField, CommissionAmountField } from "./commission-fields";
 
-const METHOD_OPTIONS = Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => ({ value, label }));
+const METHOD_OPTIONS = Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => ({
+  value,
+  label,
+}));
 
 export interface CommissionDraft {
   enabled: boolean;
   brokerName: string;
+  brokerPhone: string;
   amount: string;
   status: "pending" | "paid";
   paidOn: string;
@@ -23,6 +28,7 @@ export interface CommissionDraft {
 export const emptyCommissionDraft = (today: string): CommissionDraft => ({
   enabled: false,
   brokerName: "",
+  brokerPhone: "",
   amount: "",
   status: "pending",
   paidOn: today,
@@ -32,15 +38,25 @@ export const emptyCommissionDraft = (today: string): CommissionDraft => ({
 interface NewReservationCommissionProps {
   draft: CommissionDraft;
   onChange: (draft: CommissionDraft) => void;
-  brokers: string[];
-  /** Total previsto da reserva (para os atalhos de %). */
-  total: number;
+  brokers: Broker[];
+  /** Hospedagem prevista (sem taxas): base dos atalhos de %. */
+  lodging: number;
+  /** Taxas previstas, só para mostrar que não entram. */
+  chargesTotal: number;
   today: string;
   error: (name: string) => string | undefined;
 }
 
 /** Passo Hóspedes da nova reserva: "Veio por corretor" e, se sim, nome, comissão e situação. */
-export function NewReservationCommission({ draft, onChange, brokers, total, today, error }: NewReservationCommissionProps) {
+export function NewReservationCommission({
+  draft,
+  onChange,
+  brokers,
+  lodging,
+  chargesTotal,
+  today,
+  error,
+}: NewReservationCommissionProps) {
   const set = (changes: Partial<CommissionDraft>) => onChange({ ...draft, ...changes });
 
   return (
@@ -59,13 +75,23 @@ export function NewReservationCommission({ draft, onChange, brokers, total, toda
             value={draft.brokerName}
             onChange={(brokerName) => set({ brokerName })}
             brokers={brokers}
+            onPick={(broker) =>
+              set({ brokerName: broker.name, brokerPhone: broker.phone ?? draft.brokerPhone })
+            }
             error={error("broker_name")}
+          />
+          <BrokerPhoneField
+            name="broker_phone"
+            value={draft.brokerPhone}
+            onChange={(brokerPhone) => set({ brokerPhone })}
+            error={error("broker_phone")}
           />
           <CommissionAmountField
             name="commission_amount"
             value={draft.amount}
             onChange={(amount) => set({ amount })}
-            total={total}
+            lodging={lodging}
+            chargesTotal={chargesTotal}
             error={error("commission_amount")}
           />
           <SegmentedControl
