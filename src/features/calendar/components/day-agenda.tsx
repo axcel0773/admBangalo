@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatCurrencyRounded, pluralize } from "@/lib/format";
 import { formatDayMonth, formatLongDate, type IsoDate } from "@/lib/dates";
 
-import type { ChaletDayEntry } from "../domain";
+import type { ChaletDayEntry, NightOccupancy } from "../domain";
 import { DatePicker } from "./date-picker";
 
 const STATE_LABEL: Record<ChaletDayEntry["state"], string> = {
@@ -92,7 +92,20 @@ function EntryCard({ entry, day }: { entry: ChaletDayEntry; day: IsoDate }) {
   );
 }
 
-export function DayAgenda({ entries, day, today }: { entries: ChaletDayEntry[]; day: IsoDate; today: IsoDate }) {
+export function DayAgenda({
+  entries,
+  day,
+  today,
+  occupancy,
+  chalets,
+}: {
+  entries: ChaletDayEntry[];
+  day: IsoDate;
+  today: IsoDate;
+  /** Marca no seletor os dias com reserva. */
+  occupancy?: NightOccupancy;
+  chalets?: number;
+}) {
   const occupied = entries.filter((entry) => !["free", "leaving", "blocked"].includes(entry.state)).length;
   const title = formatLongDate(day);
 
@@ -101,7 +114,7 @@ export function DayAgenda({ entries, day, today }: { entries: ChaletDayEntry[]; 
       {/* Quebra o contador para baixo quando o dia por extenso não cabe ao lado (celular). */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <h2 id="day-agenda-title" className="min-w-0 max-w-full font-display text-xl font-semibold">
-          <DatePicker selected={day} today={today} label={`${title}: escolher outro dia no calendário`} className="-ml-1 px-1 py-0.5">
+          <DatePicker selected={day} today={today} occupancy={occupancy} chalets={chalets} label={`${title}: escolher outro dia no calendário`} className="-ml-1 px-1 py-0.5">
             <span className="truncate first-letter:uppercase">{title}</span>
             <ChevronDown className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
           </DatePicker>

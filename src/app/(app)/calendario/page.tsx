@@ -100,7 +100,13 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
             <ChevronDown className="size-4 text-ink-muted" aria-hidden="true" />
           </DatePicker>
           <WeekStrip days={week} start={start} selected={selectedDay} chalets={chalets} stays={stays} />
-          <DayAgenda entries={agenda} day={selectedDay} today={today} />
+          <DayAgenda
+            entries={agenda}
+            day={selectedDay}
+            today={today}
+            occupancy={picker.occupancy}
+            chalets={picker.chalets}
+          />
         </div>
 
         {/* Tablet e desktop: grade de 2 semanas */}
