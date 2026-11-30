@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { CardSection } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { cn } from "@/lib/cn";
 import { Money } from "@/components/ui/money";
 import { Tip } from "@/components/ui/tip";
 import { PAYMENT_METHOD_LABELS } from "@/features/billing/domain/payments";
@@ -63,7 +64,7 @@ export function CommissionCard({
   const { paidOn } = commission;
   const paid = paidOn !== null;
   const share = describeCommissionShare(commission.amount, lodging);
-  const firstName = commission.brokerName.trim().split(/s+/)[0] ?? commission.brokerName;
+  const firstName = commission.brokerName.trim().split(/\s+/)[0] ?? commission.brokerName;
   const whatsapp = whatsappUrl(
     commission.brokerPhone,
     `Olá, ${commission.brokerName}! Sobre a comissão da reserva: ${formatCurrency(commission.amount)}.`,
@@ -145,11 +146,10 @@ export function CommissionCard({
           href={whatsapp}
           target="_blank"
           rel="noreferrer"
-          className={buttonVariants({
-            variant: "soft",
-            block: true,
-            className: "mb-3 min-w-0 whitespace-normal",
-          })}
+          className={cn(
+            buttonVariants({ variant: "soft", block: true }),
+            "mb-3 min-w-0 text-center whitespace-normal",
+          )}
           aria-label={`Falar com ${commission.brokerName} no WhatsApp`}
         >
           <MessageCircle aria-hidden="true" />
