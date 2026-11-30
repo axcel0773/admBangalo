@@ -2,15 +2,14 @@
 
 > **Para quem vai executar:** siga as etapas **na ordem**. Antes de editar cada arquivo, **leia o arquivo inteiro** e copie o estilo que já está lá (nomes, imports, comentários em português). Não invente APIs: se um nome citado aqui não existir, procure com `grep` o equivalente e use o que existe.
 
-## Andamento (atualizado em 30/11/2026 — implementação pausada para ligar o Docker)
+## Andamento (atualizado em 30/11/2026 — etapas 1 a 6 concluídas localmente)
 
-- **Branch local** `feat/corretores-telefone-base-hospedagem` criada a partir da `main` (`23be6de`). **Sem commits, sem push, sem PR.** Arquivos novos ainda não versionados.
-- ✅ **1.1 a 1.4** — `supabase/migrations/0023_brokers.sql` escrito: tabela `brokers` + índice único + `updated_at` + RLS; `reservations.broker_id` + índice; `check_reservation_refs_owner()` e gatilho `aa_owner_refs` incluindo `broker_id`; backfill dos nomes; `create_reservation` = versão da 0022 (status fixo `'confirmed'`) + corretor reaproveitado pelo nome (`on conflict ... do update set phone = coalesce(excluded.phone, brokers.phone)`) + `revoke/grant`. Conferido por `diff` com a 0022: só entram as linhas do corretor. **Ainda não rodado** em banco nenhum.
-- ✅ **1.5** — `supabase/tests/database/18_brokers.test.sql` escrito (14 testes, cobre os 8 casos da lista). **Ainda não rodado.**
-- ⏳ **Próximo passo:** com o Docker ligado, `npx supabase start` e `npm run test:db` para validar a 0023 e o teste 18; corrigir se falhar.
-- ⬜ **1.6** tipos (`src/types/database.ts` — agora dá para usar `npm run db:types` com o Supabase local).
-- ⬜ **2 a 6** não começadas (domínio, schemas, repositório, services, actions, telas, Configurações › Corretores, busca, testes unitários e E2E).
-- ⬜ **7 e 8** pendentes. A 0023 **não** foi aplicada em produção.
+- **Branch local** `feat/corretores-telefone-base-hospedagem` (a partir da `main` `23be6de`). **Sem push, sem PR.** A 0023 **não** foi aplicada em produção.
+- ✅ **1.1 a 1.5** — `0023_brokers.sql` e `18_brokers.test.sql` validados no Supabase local: `npm run test:db` passou (18 arquivos, 135 testes).
+- ✅ **1.6** tipos — editados à mão (`brokers` e `broker_id`); o `gen types` local sai em outro formato e o diff seria enorme.
+- ✅ **2 a 6** — domínio, schemas, repositório, services, ações, telas da comissão (WhatsApp, quadrinho Hospedagem/Taxas, botão de WhatsApp), Configurações › Corretores, busca, testes unitários e E2E "comissão do corretor" (passou local, 3 testes do fluxo principal).
+- ✅ `npm run lint`, `npm run typecheck`, `npm run test:db` e E2E passam; `npm test`: 336 testes passam, mas 4 arquivos de componente (jsdom) não sobem o worker neste Node/undici ("reading 'bind'") — problema do ambiente, não do código.
+- ⬜ **7 e 8** pendentes (conferência visual e entrega).
 
 ---
 
@@ -202,15 +201,15 @@ Em `toCreateReservationPayload`, incluir `broker_phone: commission.broker_phone`
 
 `src/features/commissions/domain.test.ts`:
 
-- [ ] `describeCommissionShare(300, 6000)` → `"5% da hospedagem"`; `(300, 0)` → `null`.
-- [ ] `commissionForPercent(6000, 5)` → `300`; `(6000, 10)` → `600` (caso do áudio).
-- [ ] `findBrokerByName([{name:"Débora"}], " débora ")` acha; `""` → `null`; com `exceptId` do próprio → `null`.
-- [ ] Atualizar o teste antigo que esperava `"10% do total"`.
+- [x] `describeCommissionShare(300, 6000)` → `"5% da hospedagem"`; `(300, 0)` → `null`.
+- [x] `commissionForPercent(6000, 5)` → `300`; `(6000, 10)` → `600` (caso do áudio).
+- [x] `findBrokerByName([{name:"Débora"}], " débora ")` acha; `""` → `null`; com `exceptId` do próprio → `null`.
+- [x] Atualizar o teste antigo que esperava `"10% do total"`.
 
 `src/features/reservations/schemas.test.ts` (bloco "comissão do corretor"):
 
-- [ ] payload leva `broker_phone`;
-- [ ] telefone inválido dá erro no caminho `broker_phone`.
+- [x] payload leva `broker_phone`;
+- [x] telefone inválido dá erro no caminho `broker_phone`.
 
 ---
 
@@ -351,13 +350,13 @@ Copie a estrutura de **Pacotes** (`src/app/(app)/configuracoes/pacotes/` e `src/
 
 ## 6. Testes automáticos
 
-- [ ] Unitários da etapa 2.4.
-- [ ] (Opcional) `CommissionAmountField` com `lodging=6000`, `chargesTotal=250` mostra "Taxas (não entram)".
-- [ ] **E2E** `e2e/fluxo-principal.spec.ts`, teste "comissão do corretor" (reserva 2 × R$ 350, sem taxas — o 10% continua `70,00`):
+- [x] Unitários da etapa 2.4.
+- [ ] (Opcional, não feito: jsdom não sobe neste Node) `CommissionAmountField` com `lodging=6000`, `chargesTotal=250` mostra "Taxas (não entram)".
+- [x] **E2E** `e2e/fluxo-principal.spec.ts`, teste "comissão do corretor" (reserva 2 × R$ 350, sem taxas — o 10% continua `70,00`):
   - depois de "Nome do corretor", preencher `getByLabel("WhatsApp do corretor")` com `"(73) 99812-3456"`;
   - no cartão: `card.getByText(/10% da hospedagem/)` e `card.getByRole("link", { name: /WhatsApp/ })`;
   - abrir `/configuracoes/corretores` e esperar "Carlos E2E" com o telefone.
-- [ ] Banco: `18_brokers.test.sql` (etapa 1.5).
+- [x] Banco: `18_brokers.test.sql` (etapa 1.5).
 
 **Rodar antes do PR:** `npm run lint`, `npm run typecheck`, `npm test` e, com Supabase local, `npm run test:db`. E2E roda no CI.
 

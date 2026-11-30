@@ -147,7 +147,7 @@ test.describe("fluxo principal", () => {
     await expect(page).toHaveURL(/\/reservas\/[0-9a-f-]{36}$/);
 
     const card = page.getByRole("region", { name: "Comissão do corretor" });
-    await expect(card.getByText("Carlos E2E")).toBeVisible();
+    await expect(card.getByText("Carlos E2E", { exact: true })).toBeVisible();
     await expect(card.getByText("A pagar")).toBeVisible();
     await expect(card.getByText(/10% da hospedagem/)).toBeVisible();
     await expect(card.getByRole("link", { name: /WhatsApp/ })).toBeVisible();
