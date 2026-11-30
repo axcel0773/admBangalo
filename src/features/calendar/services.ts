@@ -5,7 +5,7 @@ import { listChalets } from "@/features/chalets/services";
 import { reservationsRepository } from "@/features/reservations/services";
 import { addDays, type IsoDate } from "@/lib/dates";
 
-import { nightOccupancy, shiftCalendarMonth, type CalendarBlock, type CalendarChalet, type CalendarStay, type NightOccupancy } from "./domain";
+import { checkoutsByDay, nightOccupancy, shiftCalendarMonth, type CalendarBlock, type CalendarChalet, type CalendarStay, type DayCheckouts, type NightOccupancy } from "./domain";
 
 /** Bangalôs ativos e estadias que cruzam o período [start, start + days). */
 export async function getCalendarData(
@@ -42,7 +42,9 @@ export async function getCalendarData(
  * Ocupação por noite para o seletor "Ir para data": de 2 meses antes a 12 meses depois
  * do mês escolhido (o seletor navega por esses meses com as marcações).
  */
-export async function getPickerOccupancy(month: IsoDate): Promise<{ occupancy: NightOccupancy; chalets: number }> {
+export async function getPickerOccupancy(
+  month: IsoDate,
+): Promise<{ occupancy: NightOccupancy; checkouts: DayCheckouts; chalets: number }> {
   const from = shiftCalendarMonth(month, -2);
   const to = shiftCalendarMonth(month, 13);
   const [chalets, stays, blocks] = await Promise.all([
@@ -58,9 +60,12 @@ export async function getPickerOccupancy(month: IsoDate): Promise<{ occupancy: N
     listBlocksBetween(from, to),
   ]);
   const active = new Set(chalets.map((chalet) => chalet.id));
+  const names = new Map(chalets.map((chalet) => [chalet.id, chalet.name]));
+  const activeStays = stays.filter((stay) => active.has(stay.chalet_id));
   return {
+    checkouts: checkoutsByDay(activeStays, names, from, to),
     occupancy: nightOccupancy(
-      stays.filter((stay) => active.has(stay.chalet_id)),
+      activeStays,
       blocks.filter((block) => active.has(block.chalet_id)),
       from,
       to,

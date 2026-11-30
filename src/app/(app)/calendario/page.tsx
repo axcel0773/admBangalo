@@ -71,6 +71,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
               today={today}
               occupancy={picker.occupancy}
               chalets={picker.chalets}
+              checkouts={picker.checkouts}
               className="hidden h-12 rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold md:inline-flex"
             >
               <CalendarDays className="size-[18px]" aria-hidden="true" />
@@ -92,6 +93,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
             today={today}
             occupancy={picker.occupancy}
             chalets={picker.chalets}
+              checkouts={picker.checkouts}
             label="Escolher semana e dia no calendário"
             className="-mb-1 self-start px-1 py-1 text-sm font-semibold text-ink-soft"
           >
@@ -106,6 +108,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
             today={today}
             occupancy={picker.occupancy}
             chalets={picker.chalets}
+              checkouts={picker.checkouts}
           />
         </div>
 

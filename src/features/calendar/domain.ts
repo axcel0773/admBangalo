@@ -194,6 +194,32 @@ export function occupiedChaletIds(stays: CalendarStay[], day: IsoDate): string[]
     .map((stay) => stay.chalet_id);
 }
 
+/** Bangalôs cujo hóspede sai neste dia (dia de arrumação; a noite já está livre). */
+export function checkoutChaletIds(stays: Pick<CalendarStay, "chalet_id" | "check_out" | "status">[], day: IsoDate): string[] {
+  return stays.filter((stay) => stay.status !== "cancelled" && stay.check_out === day).map((stay) => stay.chalet_id);
+}
+
+/** Saídas por dia em [from, to): nomes dos bangalôs que liberam naquele dia. */
+export type DayCheckouts = Record<IsoDate, string[]>;
+
+export function checkoutsByDay(
+  stays: Pick<CalendarStay, "chalet_id" | "check_out" | "status">[],
+  chaletNames: Map<string, string>,
+  from: IsoDate,
+  to: IsoDate,
+): DayCheckouts {
+  const result: DayCheckouts = {};
+  for (const stay of stays) {
+    if (stay.status === "cancelled" || stay.check_out < from || stay.check_out >= to) continue;
+    const name = chaletNames.get(stay.chalet_id);
+    if (!name) continue;
+    const list = result[stay.check_out] ?? [];
+    if (!list.includes(name)) list.push(name);
+    result[stay.check_out] = list;
+  }
+  return result;
+}
+
 /* ---------- Seletor de data (mês inteiro) ---------- */
 
 export interface MonthCell {

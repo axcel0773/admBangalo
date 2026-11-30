@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import type { IsoDate } from "@/lib/dates";
 
-import { buildMonthGrid, shiftCalendarMonth, type NightOccupancy } from "../domain";
+import { buildMonthGrid, shiftCalendarMonth, type DayCheckouts, type NightOccupancy } from "../domain";
 
 const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
 const WEEKDAY_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
@@ -28,6 +28,14 @@ interface DatePickerProps {
   occupancy?: NightOccupancy;
   /** Total de bangalôs ativos (para saber quando está tudo cheio). */
   chalets?: number;
+  /** Bangalôs que liberam em cada dia (bolinha vermelha de saída). */
+  checkouts?: DayCheckouts;
+}
+
+function checkoutLabel(names: string[]): string {
+  if (names.length === 0) return "";
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} e ${names.at(-1)}`;
+  return `, saída do ${list}`;
 }
 
 function occupancyLabel(busy: number, total: number): string {
@@ -49,6 +57,7 @@ export function DatePicker({
   className,
   occupancy = {},
   chalets = 0,
+  checkouts = {},
 }: DatePickerProps) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -124,12 +133,13 @@ export function DatePicker({
                   {week.map((cell) => {
                     const busy = occupancy[cell.date] ?? 0;
                     const full = chalets > 0 && busy >= chalets;
+                    const leaving = checkouts[cell.date] ?? [];
                     return (
                       <td key={cell.date} className="p-0">
                         <button
                           type="button"
                           onClick={() => pick(cell.date)}
-                          aria-label={`${dayFormatter.format(new Date(`${cell.date}T00:00:00Z`))}, ${occupancyLabel(busy, chalets)}`}
+                          aria-label={`${dayFormatter.format(new Date(`${cell.date}T00:00:00Z`))}, ${occupancyLabel(busy, chalets)}${checkoutLabel(leaving)}`}
                           aria-current={cell.isSelected ? "date" : undefined}
                           className={cn(
                             "relative flex aspect-square w-full min-h-10 flex-col items-center justify-center rounded-2xl text-[15px] font-semibold tabular-nums transition-colors",
@@ -145,11 +155,21 @@ export function DatePicker({
                           )}
                         >
                           {cell.dayNumber}
-                          {busy > 0 ? (
+                          {busy > 0 || leaving.length > 0 ? (
                             <span aria-hidden="true" className="absolute bottom-1.5 flex gap-0.5">
-                              <span className={cn("size-1.5 rounded-full", cell.isSelected ? "bg-on-primary" : "bg-accent-ink")} />
+                              {busy > 0 ? (
+                                <span className={cn("size-1.5 rounded-full", cell.isSelected ? "bg-on-primary" : "bg-accent-ink")} />
+                              ) : null}
                               {full ? (
                                 <span className={cn("size-1.5 rounded-full", cell.isSelected ? "bg-on-primary" : "bg-accent-ink")} />
+                              ) : null}
+                              {leaving.length > 0 ? (
+                                <span
+                                  className={cn(
+                                    "size-1.5 rounded-full bg-checkout",
+                                    cell.isSelected && "ring-1 ring-on-primary",
+                                  )}
+                                />
                               ) : null}
                             </span>
                           ) : null}
@@ -177,6 +197,10 @@ export function DatePicker({
                   Todos ocupados
                 </span>
               ) : null}
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="size-2 rounded-full bg-checkout" />
+                Saída
+              </span>
             </p>
           ) : null}
 
