@@ -40,6 +40,8 @@ export const routes = {
   newFee: "/configuracoes/taxas/nova",
   packages: "/configuracoes/pacotes",
   newPackage: "/configuracoes/pacotes/novo",
+  brokers: "/configuracoes/corretores",
+  newBroker: "/configuracoes/corretores/novo",
   newGuest: "/hospedes/novo",
   login: "/login",
 } as const;
@@ -49,6 +51,7 @@ export const paths = {
   chalet: (id: string) => `${routes.chalets}/${id}`,
   fee: (id: string) => `${routes.fees}/${id}`,
   package: (id: string) => `${routes.packages}/${id}`,
+  broker: (id: string) => `${routes.brokers}/${id}`,
   guest: (id: string) => `${routes.guests}/${id}`,
   editGuest: (id: string) => `${routes.guests}/${id}/editar`,
   reservation: (id: string) => `${routes.reservations}/${id}`,
@@ -83,7 +86,13 @@ export const paths = {
     return query ? `${routes.newReservation}?${query}` : routes.newReservation;
   },
   newQuote: (
-    params: { chalet?: string; adults?: number; children?: number; guestName?: string; guestPhone?: string } = {},
+    params: {
+      chalet?: string;
+      adults?: number;
+      children?: number;
+      guestName?: string;
+      guestPhone?: string;
+    } = {},
   ) => {
     const search = new URLSearchParams();
     if (params.chalet) search.set("chale", params.chalet);

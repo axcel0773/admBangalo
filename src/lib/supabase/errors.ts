@@ -10,9 +10,11 @@ interface PostgresLikeError {
 
 const MESSAGES_BY_CONSTRAINT: Record<string, string> = {
   reservations_no_overlap: "Já existe uma reserva neste bangalô para essas datas.",
+  brokers_owner_name_uq: "Já existe um corretor com esse nome.",
   guests_owner_document_uq: "Já existe um hóspede com esse documento.",
   reservation_guests_one_main: "A reserva só pode ter um hóspede responsável.",
-  chalet_rates_chalet_id_period_excl: "Já existe uma temporada neste bangalô que cruza essas datas.",
+  chalet_rates_chalet_id_period_excl:
+    "Já existe uma temporada neste bangalô que cruza essas datas.",
   chalets_max_guests_limit: "Regra do condomínio: cada bangalô recebe no máximo 6 pessoas.",
   reservations_guests_limit: "Regra do condomínio: no máximo 6 pessoas por bangalô.",
 };

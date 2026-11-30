@@ -171,8 +171,22 @@ export type Database = {
         Relationships: [];
       };
       push_subscriptions: {
-        Row: { id: string; owner_id: string; endpoint: string; p256dh: string; auth: string; created_at: string };
-        Insert: { id?: string; owner_id?: string; endpoint: string; p256dh: string; auth: string; created_at?: string };
+        Row: {
+          id: string;
+          owner_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          owner_id?: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          created_at?: string;
+        };
         Update: Partial<Database["public"]["Tables"]["push_subscriptions"]["Insert"]>;
         Relationships: [];
       };
@@ -251,6 +265,22 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["stay_packages"]["Insert"]>;
         Relationships: [];
       };
+      brokers: {
+        Row: {
+          id: string;
+          owner_id: string;
+          name: string;
+          phone: string | null;
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          owner_id?: string;
+          name: string;
+          phone?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["brokers"]["Insert"]>;
+        Relationships: [];
+      };
       reservations: {
         Row: {
           id: string;
@@ -266,6 +296,7 @@ export type Database = {
           discount: number;
           package_name: string | null;
           package_total: number | null;
+          broker_id: string | null;
           broker_name: string | null;
           commission_amount: number | null;
           commission_paid_on: string | null;
@@ -291,6 +322,7 @@ export type Database = {
           discount?: number;
           package_name?: string | null;
           package_total?: number | null;
+          broker_id?: string | null;
           broker_name?: string | null;
           commission_amount?: number | null;
           commission_paid_on?: string | null;
@@ -536,7 +568,13 @@ export type Database = {
       };
       ical_feed: {
         Args: { p_token: string };
-        Returns: { uid: string; starts_on: string; ends_on: string; summary: string; chalet_name: string }[];
+        Returns: {
+          uid: string;
+          starts_on: string;
+          ends_on: string;
+          summary: string;
+          chalet_name: string;
+        }[];
       };
       create_reservation: {
         Args: { payload: Json };
@@ -559,13 +597,7 @@ export type Database = {
       block_source: "manual" | "ical";
       charge_mode: "per_stay" | "per_night" | "per_guest" | "per_guest_night" | "metered";
       payment_method:
-        | "pix"
-        | "cash"
-        | "credit_card"
-        | "debit_card"
-        | "bank_transfer"
-        | "platform"
-        | "other";
+        "pix" | "cash" | "credit_card" | "debit_card" | "bank_transfer" | "platform" | "other";
       payment_kind: "deposit" | "installment" | "balance" | "refund";
     };
     CompositeTypes: Record<string, never>;

@@ -180,6 +180,7 @@ export function toCreateReservationPayload(input: NewReservationInput): Json {
     commission: commission
       ? {
           broker_name: commission.broker_name,
+          broker_phone: commission.broker_phone,
           amount: commission.amount,
           paid_on: commission.paid_on,
           method: commission.method,

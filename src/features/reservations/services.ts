@@ -3,7 +3,8 @@ import "server-only";
 import type { ChaletBlock } from "@/features/availability/domain/blocks";
 import { listBlocksBetween } from "@/features/availability/services";
 import { listChalets, listCurrentSeasonRates } from "@/features/chalets/services";
-import { listBrokerNames } from "@/features/commissions/services";
+import type { Broker } from "@/features/commissions/domain";
+import { listBrokers } from "@/features/commissions/services";
 import { listFees } from "@/features/fees/services";
 import { guestsRepository } from "@/features/guests/services";
 import type { PackageOption } from "@/features/packages/domain";
@@ -52,7 +53,11 @@ function filtersFor(view: ReservationView, today: IsoDate): ReservationFilters {
     case "pending":
       return { statuses: ["pending"], endingFrom: today };
     case "past":
-      return { statuses: ["checked_out", "checked_in", "confirmed"], endedBefore: today, ascending: false };
+      return {
+        statuses: ["checked_out", "checked_in", "confirmed"],
+        endedBefore: today,
+        ascending: false,
+      };
     case "cancelled":
       return { statuses: ["cancelled"], ascending: false };
   }
@@ -64,9 +69,15 @@ export interface ReservationPage {
   nextSize: number | null;
 }
 
-export async function listReservations(view: ReservationView, chaletId?: string, size = PAGE_STEP): Promise<ReservationPage> {
+export async function listReservations(
+  view: ReservationView,
+  chaletId?: string,
+  size = PAGE_STEP,
+): Promise<ReservationPage> {
   const filters = filtersFor(view, todayIso());
-  const rows = await (await reservationsRepository()).list({ ...filters, chaletId, limit: size + 1 });
+  const rows = await (
+    await reservationsRepository()
+  ).list({ ...filters, chaletId, limit: size + 1 });
   const { items, nextSize } = paginate(rows, size);
   return { reservations: items, nextSize };
 }
@@ -83,8 +94,8 @@ export interface NewReservationContext {
   blocks: ChaletBlock[];
   /** Pacotes salvos (valor fechado), atalhos na etapa de valores. */
   packages: PackageOption[];
-  /** Corretores já usados (sugestões no passo Hóspedes). */
-  brokers: string[];
+  /** Corretores cadastrados, com telefone (sugestões no passo Hóspedes). */
+  brokers: Broker[];
 }
 
 export async function getNewReservationContext(): Promise<NewReservationContext> {
@@ -96,7 +107,7 @@ export async function getNewReservationContext(): Promise<NewReservationContext>
     listCurrentSeasonRates(),
     listBlocksBetween(today, addDays(today, 400)),
     listPackages(),
-    listBrokerNames(),
+    listBrokers(),
   ]);
 
   return {

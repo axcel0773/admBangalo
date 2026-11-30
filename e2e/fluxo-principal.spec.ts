@@ -8,7 +8,10 @@ import { createTestOwner, hasLocalSupabase, type TestOwner } from "./support/own
  * NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY.
  */
 test.describe("fluxo principal", () => {
-  test.skip(!hasLocalSupabase(), "Supabase local não configurado (veja docs/deploy.md → Testes E2E).");
+  test.skip(
+    !hasLocalSupabase(),
+    "Supabase local não configurado (veja docs/deploy.md → Testes E2E).",
+  );
 
   let owner: TestOwner;
   test.beforeEach(async () => {
@@ -56,14 +59,18 @@ test.describe("fluxo principal", () => {
     await charges.getByLabel("Quantidade").fill("2");
     await charges.getByLabel("Valor de cada (R$)").fill("15,00");
     await charges.getByRole("button", { name: "Adicionar", exact: true }).click();
-    await expect(page.getByText(/Item “Copo quebrado” de R\$\s30,00 somado ao total\./)).toBeVisible();
+    await expect(
+      page.getByText(/Item “Copo quebrado” de R\$\s30,00 somado ao total\./),
+    ).toBeVisible();
     await expect(charges.getByRole("heading", { name: "Itens quebrados e consumo" })).toBeVisible();
     await expect(charges.getByText("Copo quebrado", { exact: true })).toBeVisible();
 
     // Pagamento do saldo inteiro (valor sugerido)
     await page.getByRole("button", { name: "Registrar pagamento" }).click();
     await page.getByRole("button", { name: "Registrar", exact: true }).click();
-    await expect(page.getByText(/Pagamento de R\$\s[\d.,]+ registrado\. Não falta mais nada\./)).toBeVisible();
+    await expect(
+      page.getByText(/Pagamento de R\$\s[\d.,]+ registrado\. Não falta mais nada\./),
+    ).toBeVisible();
     await expect(page.getByText("Reserva quitada.")).toBeVisible();
   });
 
@@ -110,7 +117,9 @@ test.describe("fluxo principal", () => {
     await expect(page.getByText("Parcela 2").first()).toBeVisible();
   });
 
-  test("comissão do corretor: registrada ao fechar, paga e somada às despesas", async ({ page }) => {
+  test("comissão do corretor: registrada ao fechar, paga e somada às despesas", async ({
+    page,
+  }) => {
     await page.goto("/login");
     await page.getByLabel("E-mail").fill(owner.email);
     await page.getByLabel("Senha").fill(owner.password);
@@ -123,13 +132,14 @@ test.describe("fluxo principal", () => {
     await page.getByRole("button", { name: "Cadastrar bangalô" }).click();
     await expect(page).toHaveURL(/\/configuracoes\/chales$/);
 
-    // Passo Hóspedes: corretor com 10% do total (2 noites × R$ 350 = R$ 700 → R$ 70)
+    // Passo Hóspedes: corretor com 10% da hospedagem (2 noites × R$ 350 = R$ 700 → R$ 70)
     await page.goto("/reservas/nova");
     await page.getByRole("button", { name: "Continuar" }).click();
     await page.getByRole("radio", { name: "Novo hóspede" }).click();
     await page.getByLabel("Nome do responsável").fill("Hóspede Corretor");
     await page.getByText("Veio por corretor", { exact: true }).click();
     await page.getByLabel("Nome do corretor").fill("Carlos E2E");
+    await page.getByLabel("WhatsApp do corretor").fill("(73) 99812-3456");
     await page.getByRole("button", { name: "10%" }).click();
     await expect(page.getByLabel("Comissão (R$)")).toHaveValue("70,00");
     await page.getByRole("button", { name: "Continuar" }).click();
@@ -137,8 +147,10 @@ test.describe("fluxo principal", () => {
     await expect(page).toHaveURL(/\/reservas\/[0-9a-f-]{36}$/);
 
     const card = page.getByRole("region", { name: "Comissão do corretor" });
-    await expect(card.getByText("Carlos E2E")).toBeVisible();
+    await expect(card.getByText("Carlos E2E", { exact: true })).toBeVisible();
     await expect(card.getByText("A pagar")).toBeVisible();
+    await expect(card.getByText(/10% da hospedagem/)).toBeVisible();
+    await expect(card.getByRole("link", { name: /WhatsApp/ })).toBeVisible();
 
     await card.getByRole("button", { name: "Marcar como paga" }).click();
     await card.getByRole("button", { name: "Confirmar" }).click();
@@ -147,6 +159,13 @@ test.describe("fluxo principal", () => {
     // Despesas do mês: a comissão paga aparece e soma no total
     await page.goto("/financeiro/despesas");
     await expect(page.getByText("Comissões de corretor")).toBeVisible();
-    await expect(page.getByRole("region", { name: "Comissões pagas no mês" }).getByText("Carlos E2E")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Comissões pagas no mês" }).getByText("Carlos E2E"),
+    ).toBeVisible();
+
+    // Configurações › Corretores: o corretor foi guardado com o telefone
+    await page.goto("/configuracoes/corretores");
+    await expect(page.getByText("Carlos E2E")).toBeVisible();
+    await expect(page.getByText("(73) 99812-3456")).toBeVisible();
   });
 });
