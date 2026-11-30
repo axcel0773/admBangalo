@@ -157,7 +157,6 @@ export function DatePicker({
                       </td>
                     );
                   })}
-                  ))}
                 </tr>
               ))}
             </tbody>
