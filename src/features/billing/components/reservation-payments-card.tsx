@@ -181,7 +181,7 @@ export function ReservationPaymentsCard({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">{PAYMENT_KIND_LABELS[payment.kind]}</span>
-                    <span className="block truncate text-xs text-ink-muted">
+                    <span className="block text-xs break-words text-ink-muted">
                       {PAYMENT_METHOD_LABELS[payment.method]} · {formatShortDate(payment.paid_at)}
                       {payment.notes ? ` · ${payment.notes}` : ""}
                     </span>
