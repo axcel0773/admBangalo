@@ -12,7 +12,7 @@
 - ✅ Etapa 5 — componentes da página (desktop e celular)
 - ✅ Etapa 6 — Configurações › Página do site (para a dona)
 - ✅ Etapa 7 — testes E2E e conferência visual
-- ⬜ Etapa 8 — conteúdo real, ativação e Google Empresa (**espera autorização do dono**)
+- ✅ Etapa 8 — conteúdo real, ativação e Google Empresa (migração 0025 e conteúdo em produção em 01/12/2026; 9 fotos do Sora e da área comum; página no ar em /reservar; Asahi 03 ainda sem fotos; falta só a dona pôr o link no perfil do Google)
 
 ### Desvios do plano (o código venceu)
 
