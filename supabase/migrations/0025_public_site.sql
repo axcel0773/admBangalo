@@ -128,7 +128,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
               'nightly_rate', r.nightly_rate, 'min_nights', r.min_nights) order by lower(r.period))
             from chalet_rates r
            where r.chalet_id = c.id and (upper_inf(r.period) or upper(r.period) > current_date)), '[]'::jsonb)
-      ) order by c.name)
+      ) order by c.created_at, c.name)
       from chalets c where c.owner_id = s.owner_id and c.active and c.show_on_site), '[]'::jsonb),
     'photos', coalesce((
       select jsonb_agg(jsonb_build_object(

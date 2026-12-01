@@ -30,3 +30,6 @@ supabase/.branches/
 .DS_Store
 Thumbs.db
 npm-debug.log*
+
+# capturas e logs do Playwright MCP (conferência visual local)
+.playwright-mcp/

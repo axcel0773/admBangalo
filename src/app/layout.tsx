@@ -11,7 +11,9 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const fraunces = Fraunces({
   subsets: ["latin"],
   variable: "--font-fraunces",
-  weight: ["500", "600"],
+  // 400 e itálico: títulos da página pública (/reservar). O app continua usando 500 e 600.
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -49,7 +51,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${fraunces.variable}`} suppressHydrationWarning>
+    <html
+      lang="pt-BR"
+      className={`${inter.variable} ${fraunces.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         {/* Aplica a escolha de tema antes da primeira pintura (evita piscar claro → escuro). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

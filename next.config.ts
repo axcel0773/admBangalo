@@ -9,15 +9,23 @@ function baseConfig(development: boolean): NextConfig {
     reactStrictMode: true,
     poweredByHeader: false,
     async headers() {
+      const input = {
+        supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+        development,
+        // Vercel sempre serve em HTTPS; localmente vale o NEXT_PUBLIC_SITE_URL.
+        https:
+          process.env.VERCEL === "1" ||
+          (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https://"),
+      };
+      // Se duas regras casam a mesma rota, o Next envia os dois cabeçalhos (e o navegador aplica
+      // os dois CSPs). Por isso a regra geral exclui /reservar com lookahead negativo.
       return [
+        { source: "/:path((?!reservar$|reservar/).*)", headers: securityHeaders(input) },
+        // Página pública: só ela libera o iframe do Google Maps.
+        { source: "/reservar", headers: securityHeaders({ ...input, allowMapsFrame: true }) },
         {
-          source: "/:path*",
-          headers: securityHeaders({
-            supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
-            development,
-            // Vercel sempre serve em HTTPS; localmente vale o NEXT_PUBLIC_SITE_URL.
-            https: process.env.VERCEL === "1" || (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https://"),
-          }),
+          source: "/reservar/:path*",
+          headers: securityHeaders({ ...input, allowMapsFrame: true }),
         },
       ];
     },

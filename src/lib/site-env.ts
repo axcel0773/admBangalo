@@ -20,3 +20,17 @@ const siteEnvSchema = z.object({
 export function siteSlug(): string | null {
   return siteEnvSchema.parse({ SITE_SLUG: process.env.SITE_SLUG }).SITE_SLUG ?? null;
 }
+
+/**
+ * Endereço público do app para links canônicos, sitemap e prévias de compartilhamento.
+ * NEXT_PUBLIC_SITE_URL quando configurada (fora do localhost); senão o domínio de produção
+ * que a Vercel informa (VERCEL_PROJECT_PRODUCTION_URL, ex.: admbangalo.vercel.app).
+ */
+export function siteOrigin(): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  if (configured && !/\/\/(localhost|127\.0\.0\.1)/.test(configured))
+    return configured.replace(/\/$/, "");
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (vercel) return `https://${vercel}`;
+  return (configured || "http://localhost:3000").replace(/\/$/, "");
+}

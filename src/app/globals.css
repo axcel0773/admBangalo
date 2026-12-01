@@ -50,6 +50,31 @@
   --color-chalet-slate: #5e7c8c;
   --color-chalet-plum: #8b5a6b;
 
+  /* Página pública (/reservar) — paleta própria, sempre clara (não muda no modo escuro). */
+  --color-site-sand: #f4ede1; /* fundo */
+  --color-site-paper: #fffaf2; /* cartões, botões claros */
+  --color-site-ink: #1e2a2e; /* texto e seção escura */
+  --color-site-ink-soft: #3f4a4c; /* parágrafos */
+  --color-site-muted: #5a5348; /* rótulos pequenos */
+  --color-site-line: #d9cbb2; /* divisórias, bordas */
+  --color-site-sea: #1f5e73; /* "sem pressa.", ícones, links */
+  --color-site-clay: #c0643a; /* botões principais, faixa final */
+  --color-site-clay-ink: #a24f2b; /* rótulos em caixa alta (sobrescritos) */
+  --color-site-night: #26353a; /* fundo do calendário */
+  --color-site-night-2: #2b3a3f; /* seletor de bangalô */
+  --color-site-night-line: #4b5b5f; /* borda de dia livre */
+  --color-site-night-text: #b9c2c0; /* legendas na seção escura */
+  --color-site-busy: #3a4a4f; /* dia ocupado */
+  --color-site-busy-text: #8e9a9b;
+  --color-site-peach: #f0a47c; /* estadia selecionada, rótulo da seção escura */
+  --color-site-warn-soft: #fbe5c8; /* aviso âmbar (estadia mínima) */
+  --color-site-warn-ink: #7a420a;
+  --color-site-photo: #e3d3b8; /* bloco no lugar de foto que ainda não existe */
+  --color-site-map: #dfe7e2; /* bloco do mapa antes de carregar */
+  --color-whatsapp: #177a42; /* botão do WhatsApp (contraste AA com branco) */
+
+  --shadow-site-bar: 0 20px 50px rgb(30 42 46 / 0.12);
+
   /* Letra mínima mais confortável para leitura (a usuária principal tem mais de 60 anos):
      text-xs passa de 12 para 13 px. */
   --text-xs: 0.8125rem;

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { addDays, todayIso, type IsoDate } from "@/lib/dates";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -21,13 +23,15 @@ export interface PublicSite {
  * Dados da página pública. Fora da prévia usa o cliente anônimo (sem cookies).
  * Na prévia usa a sessão da dona, para o banco mostrar a página mesmo desligada.
  */
-export async function getPublicSite({
-  slug,
-  preview,
-}: {
+export function getPublicSite(input: {
   slug: string;
   preview: boolean;
 }): Promise<PublicSite | null> {
+  return loadPublicSite(input.slug, input.preview);
+}
+
+// cache: generateMetadata e a página pedem os mesmos dados na mesma requisição.
+const loadPublicSite = cache(async (slug: string, preview: boolean): Promise<PublicSite | null> => {
   const db = preview ? await createSupabaseServerClient() : createSupabasePublicClient();
   const today = todayIso();
   const [raw, busyRows] = await Promise.all([
@@ -45,13 +49,16 @@ export async function getPublicSite({
     url: publicPhotoUrl(db, path),
   }));
   const hero = photos.find((photo) => photo.isHero) ?? null;
-  const chalets: SiteChalet[] = row.chalets.map((chalet) => ({
-    ...chalet,
-    // Fotos do bloco do bangalô: as dele que não são capa nem galeria.
-    photos: photos.filter(
-      (photo) => photo.chaletId === chalet.id && !photo.isHero && !photo.inGallery,
-    ),
-  }));
+  const chalets: SiteChalet[] = row.chalets
+    .map((chalet) => ({
+      ...chalet,
+      // Fotos do bloco do bangalô: as dele que não são capa nem galeria.
+      photos: photos.filter(
+        (photo) => photo.chaletId === chalet.id && !photo.isHero && !photo.inGallery,
+      ),
+    }))
+    // Bangalô com fotos aparece primeiro (e vira o escolhido no planejador); sort é estável.
+    .sort((a, b) => Number(b.photos.length > 0) - Number(a.photos.length > 0));
 
   return {
     site: {
@@ -72,4 +79,4 @@ export async function getPublicSite({
     })),
     today,
   };
-}
+});
