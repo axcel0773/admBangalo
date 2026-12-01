@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isPublicPath, isPublicSitePath } from "./public-paths";
+import { isOpenPath, isPublicPath, isPublicSitePath } from "./public-paths";
 
 describe("rotas públicas", () => {
   it("página pública, login e iCal abrem sem login", () => {
@@ -23,5 +23,21 @@ describe("rotas públicas", () => {
     expect(isPublicSitePath("/reservar-tudo")).toBe(false);
     expect(isPublicSitePath("/login")).toBe(false);
     expect(isPublicSitePath("/")).toBe(false);
+  });
+
+  it("sem o link de acesso só abrem a página pública, o iCal, o cron e os links de e-mail", () => {
+    for (const path of [
+      "/reservar",
+      "/reservar/previa",
+      "/ical/x",
+      "/api/cron/y",
+      "/auth/callback",
+      "/acesso/z",
+    ]) {
+      expect(isOpenPath(path), path).toBe(true);
+    }
+    for (const path of ["/", "/login", "/offline", "/reservas", "/configuracoes", "/recibo/1"]) {
+      expect(isOpenPath(path), path).toBe(false);
+    }
   });
 });

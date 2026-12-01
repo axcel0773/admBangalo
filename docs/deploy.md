@@ -33,12 +33,13 @@
    - Production: as do projeto de **produção**;
    - Preview e Development: as do projeto de **desenvolvimento**.
 
-   | Variável                        | Valor                                                                                                                             |
-   | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-   | `NEXT_PUBLIC_SUPABASE_URL`      | `https://<ref>.supabase.co`                                                                                                       |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | chave **publishable/anon**                                                                                                        |
-   | `NEXT_PUBLIC_SITE_URL`          | `https://SEU-DOMINIO` (em produção)                                                                                               |
-   | `SITE_SLUG`                     | `bangalos-da-cleide` (qual página pública o `/reservar` mostra; sem ela, `/reservar` dá 404). Só no servidor, sem `NEXT_PUBLIC_`. |
+   | Variável                        | Valor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+   | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+   | `NEXT_PUBLIC_SUPABASE_URL`      | `https://<ref>.supabase.co`                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | chave **publishable/anon**                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+   | `NEXT_PUBLIC_SITE_URL`          | `https://SEU-DOMINIO` (em produção)                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+   | `SITE_SLUG`                     | `bangalos-da-cleide` (qual página pública o `/reservar` mostra; sem ela, `/reservar` dá 404). Só no servidor, sem `NEXT_PUBLIC_`.                                                                                                                                                                                                                                                                                                                                                          |
+   | `LOGIN_ACCESS_KEY`              | chave longa e aleatória (48 caracteres hexadecimais, ex.: `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`). Liga a **porta do app**: sem login, só abre a tela de login quem usou o link `https://<site>/acesso/<chave>` naquele aparelho; para o resto do mundo o app responde 404. Mínimo de 24 caracteres. Só no servidor, sem `NEXT_PUBLIC_`. Trocar a chave invalida os acessos dos aparelhos (quem está logado continua logado e ganha o acesso de novo). |
 
    Não cadastre a chave secreta / `service_role` na Vercel.
 
@@ -79,6 +80,7 @@ npx supabase status                      # mostra API URL, anon key e service_ro
 #   NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
 #   SUPABASE_SERVICE_ROLE_KEY=<service_role key>   ← só do Supabase LOCAL
 #   SITE_SLUG=pagina-e2e                        ← página pública usada pelo e2e/pagina-publica.spec.ts
+#   LOGIN_ACCESS_KEY=<chave de 24+ caracteres>  ← porta do app; o e2e/porta-do-app.spec.ts testa com ela
 npx dotenv -e .env.test.local -- npm run build
 npx dotenv -e .env.test.local -- npm run test:e2e
 npx supabase stop
