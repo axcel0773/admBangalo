@@ -152,6 +152,9 @@ export function ReservationPaymentsCard({
                         notes: payment.notes,
                       }}
                       today={today}
+                      ownerId={ownerId}
+                      reservationId={reservationId}
+                      receiptUrl={payment.receiptUrl}
                     />
                   }
                   trailing={

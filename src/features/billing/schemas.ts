@@ -81,10 +81,21 @@ export const paymentSchema = z.object({
 
 export type PaymentInput = z.infer<typeof paymentSchema>;
 
-/** Edição de um lançamento: os mesmos campos, sem trocar o comprovante. */
-export const paymentEditSchema = paymentSchema.omit({ receipt_path: true });
+/**
+ * Edição de um lançamento: os mesmos campos, mais o comprovante (anexar depois, trocar ou
+ * tirar). `new_receipt_path` vem do navegador; vazio = não mexe no comprovante.
+ */
+export const paymentEditSchema = paymentSchema.omit({ receipt_path: true }).extend({
+  new_receipt_path: optionalText(300),
+  remove_receipt: checkbox,
+});
 
-export type PaymentEditInput = z.infer<typeof paymentEditSchema>;
+export type PaymentEditFormInput = z.infer<typeof paymentEditSchema>;
+
+/** O que vai para a tabela na edição (sem os campos de controle do comprovante). */
+export type PaymentEditInput = Omit<PaymentEditFormInput, "new_receipt_path" | "remove_receipt"> & {
+  receipt_path?: string | null;
+};
 
 export const installmentSchema = z.object({
   description: requiredText("Descrição", 60),

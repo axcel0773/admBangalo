@@ -136,7 +136,8 @@ export async function registerPayment(reservationId: string, _prev: FormState, f
 }
 
 /**
- * Corrige um lançamento (valor, data, forma, tipo, observação). O comprovante não muda.
+ * Corrige um lançamento (valor, data, forma, tipo, observação) e o comprovante: anexar um
+ * que foi esquecido, trocar ou tirar. O arquivo antigo é apagado do Storage.
  * As mesmas regras do registro valem, contando o saldo como se este lançamento não existisse.
  * Use com `.bind(null, reservationId, paymentId)`.
  */
@@ -167,7 +168,28 @@ export async function editPayment(
     };
   }
 
-  return run(formData, () => repo.updatePayment(reservationId, paymentId, parsed.data), "Lançamento atualizado.");
+  const { new_receipt_path: newReceipt, remove_receipt: removeReceipt, ...fields } = parsed.data;
+  if (newReceipt) {
+    const owner = await requireOwner();
+    if (!isOwnReceiptPath(newReceipt, owner.id, reservationId)) {
+      return errorFormState("Comprovante inválido. Envie o arquivo de novo.", formData);
+    }
+  }
+  // undefined = comprovante igual; null = tirar; texto = novo arquivo.
+  const receipt = newReceipt ? newReceipt : removeReceipt ? null : undefined;
+  const message =
+    receipt === undefined ? "Lançamento atualizado." : receipt === null ? "Comprovante removido." : "Comprovante anexado.";
+
+  return run(
+    formData,
+    async () => {
+      await repo.updatePayment(reservationId, paymentId, receipt === undefined ? fields : { ...fields, receipt_path: receipt });
+      if (receipt !== undefined && current.receipt_path && current.receipt_path !== receipt) {
+        await repo.removeReceipt(current.receipt_path);
+      }
+    },
+    message,
+  );
 }
 
 /** Use com `.bind(null, reservationId, paymentId)`. */
