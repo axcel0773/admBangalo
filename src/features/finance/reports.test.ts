@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildYearReport, parseYearParam, yearReportCsv, type ReportStay } from "./reports";
+import { bestMonth, buildYearReport, parseYearParam, reportTableRows, yearReportCsv, type ReportStay } from "./reports";
 
 const stay = (over: Partial<ReportStay>): ReportStay => ({
   reservation_id: "r",
@@ -72,5 +72,48 @@ describe("relatório anual", () => {
     const csv = yearReportCsv(buildYearReport({ year: 2026, stays: [stay({})], chaletNames: ["A"] }));
     expect(csv.split("\r\n")).toHaveLength(14);
     expect(csv).toContain("Total;2;365;");
+  });
+});
+
+describe("relatório no computador", () => {
+  const report = buildYearReport({
+    year: 2026,
+    stays: [
+      stay({ chalet_name: "Asahi", check_in: "2026-12-27", check_out: "2027-01-02", nights: 6, lodging_total: 7000 }),
+      stay({ chalet_name: "Sora", check_in: "2026-12-29", check_out: "2027-01-03", nights: 5, lodging_total: 6000 }),
+    ],
+    chaletNames: ["Asahi", "Sora"],
+    chaletColors: { Asahi: "#5f7f8f", Sora: "#c8683a" },
+  });
+
+  it("noites de cada bangalô no mês, com a cor", () => {
+    expect(report.months[11]!.byChalet).toEqual([
+      { name: "Asahi", color: "#5f7f8f", nights: 5 },
+      { name: "Sora", color: "#c8683a", nights: 3 },
+    ]);
+    expect(report.months[11]!.name).toBe("dezembro");
+    expect(report.chaletCount).toBe(2);
+    expect(report.reservations).toBe(2);
+    expect(report.chalets.find((row) => row.name === "Sora")!.color).toBe("#c8683a");
+  });
+
+  it("melhor mês", () => {
+    expect(bestMonth(report)!.name).toBe("dezembro");
+    expect(bestMonth(buildYearReport({ year: 2026, stays: [], chaletNames: ["A"] }))).toBeNull();
+  });
+
+  it("meses seguidos sem reserva viram uma faixa, menos o mês atual", () => {
+    const rows = reportTableRows(report.months, "2026-11-01");
+    expect(rows.map((row) => (row.kind === "gap" ? `${row.from.label}-${row.to.label}` : row.row.label))).toEqual([
+      "jan-out",
+      "nov",
+      "dez",
+    ]);
+  });
+
+  it("um mês vazio sozinho continua como linha", () => {
+    const rows = reportTableRows(report.months, "2026-01-01");
+    expect(rows[0]).toMatchObject({ kind: "month" });
+    expect(rows[1]).toMatchObject({ kind: "gap" });
   });
 });

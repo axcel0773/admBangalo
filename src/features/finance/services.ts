@@ -62,7 +62,12 @@ export async function getYearReport(year: number): Promise<YearReport> {
     repo.listYearStays(`${year}-01-01`, `${year}-12-31`),
     repo.listActiveChalets(),
   ]);
-  return buildYearReport({ year, stays, chaletNames: chalets.map((chalet) => chalet.name) });
+  return buildYearReport({
+    year,
+    stays,
+    chaletNames: chalets.map((chalet) => chalet.name),
+    chaletColors: Object.fromEntries(chalets.map((chalet) => [chalet.name, chalet.color])),
+  });
 }
 
 export async function getYearReportCsv(year: number): Promise<string> {
