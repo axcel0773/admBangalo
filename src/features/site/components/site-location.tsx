@@ -40,7 +40,7 @@ export function SiteLocation({ businessName, addressLine, mapsQuery, chalets }: 
             id="titulo-local"
             className="font-display order-1 m-0 text-[36px] leading-[1.05] font-normal lg:text-[44px]"
           >
-            Guaratiba, Prado – BA
+            Guaratiba, <span className="whitespace-nowrap">Prado – BA</span>
           </h2>
           {addressLine ? <p className="text-site-ink-soft order-3 m-0">{addressLine}</p> : null}
           <dl className="bg-site-paper order-4 m-0 grid grid-cols-2 gap-3.5 rounded-[20px] p-4 lg:gap-4 lg:rounded-none lg:bg-transparent lg:p-0">

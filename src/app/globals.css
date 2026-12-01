@@ -94,6 +94,7 @@
   --animate-expand: expand 220ms var(--ease-out-soft) backwards;
   --animate-pop: pop 260ms var(--ease-out-soft) backwards;
   --animate-fill: fill 700ms var(--ease-out-soft) backwards;
+  --animate-slide-up: slide-up 320ms var(--ease-out-soft) backwards;
 
   @keyframes page-in {
     from {
@@ -121,6 +122,11 @@
     60% {
       opacity: 1;
       transform: scale(1.02);
+    }
+  }
+  @keyframes slide-up {
+    from {
+      transform: translateY(100%);
     }
   }
   @keyframes fill {

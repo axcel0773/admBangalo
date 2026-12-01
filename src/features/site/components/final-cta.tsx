@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 
 import { external, pill, SiteContainer } from "./site-ui";
 
-/** Faixa terracota "Tem uma data em mente?". No celular o botão fica na barra fixa. */
+/** Faixa terracota "Tem uma data em mente?", com o WhatsApp geral (celular e computador). */
 export function FinalCta({ whatsappHref }: { whatsappHref: string | null }) {
   return (
     <section aria-labelledby="titulo-chamada" className="pt-14 lg:py-[88px]">
@@ -23,7 +23,11 @@ export function FinalCta({ whatsappHref }: { whatsappHref: string | null }) {
             <a
               href={whatsappHref}
               {...external}
-              className={cn(pill.base, pill.paper, "hidden h-[58px] px-[30px] lg:inline-flex")}
+              className={cn(
+                pill.base,
+                pill.paper,
+                "mt-2 h-[52px] w-full lg:mt-0 lg:h-[58px] lg:w-auto lg:px-[30px]",
+              )}
             >
               Falar no WhatsApp
             </a>

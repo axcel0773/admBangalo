@@ -103,19 +103,48 @@ test.describe("página pública de reservas", () => {
       const checkIn = addDays(site.busy.checkOut, 2);
       const checkOut = addDays(checkIn, 2);
       await page.goto(`/reservar?bangalo=${site.soraId}&entrada=${checkIn}`);
+      const bar = page.getByRole("complementary", { name: "Barra de reserva" });
+
+      // Só com a entrada, ainda não há estadia montada: nada de barra fixa.
+      await expect(bar).toHaveCount(0);
 
       await clickDay(page, checkOut);
       await expect(page).toHaveURL(new RegExp(`saida=${checkOut}`));
       // 2 noites × R$ 550 + taxa R$ 250
       await expect(page.getByLabel("Resumo da estadia")).toContainText("R$ 1.350");
 
-      const bar = page.getByRole("link", { name: "Pedir orçamento" });
       await expect(bar).toBeVisible();
-      const href = (await bar.getAttribute("href")) ?? "";
+      const link = bar.getByRole("link", { name: "Pedir orçamento" });
+      const href = (await link.getAttribute("href")) ?? "";
       expect(href.startsWith("https://wa.me/55")).toBe(true);
       const message = decodeURIComponent(href.split("text=")[1] ?? "");
       expect(message).toContain(`de ${shortDate(checkIn)} a ${shortDate(checkOut)} (2 noites)`);
       expect(message).toContain("Bangalô Sora");
+
+      // Trocar de bangalô limpa as datas e a barra sai da tela.
+      await page.getByRole("radio", { name: "Asahi 03" }).click();
+      await expect(bar).toHaveCount(0);
+    });
+
+    test("sem datas, o WhatsApp está no cartão do resumo e na faixa final", async ({ page }) => {
+      await page.goto(`/reservar?bangalo=${site.soraId}`);
+      await expect(page.getByRole("complementary", { name: "Barra de reserva" })).toHaveCount(0);
+
+      const card = page
+        .getByLabel("Resumo da estadia")
+        .getByRole("link", { name: /^Pedir orçamento/ });
+      await expect(card).toBeVisible();
+      const cardMessage = decodeURIComponent(
+        (await card.getAttribute("href"))?.split("text=")[1] ?? "",
+      );
+      // Sem datas: a mensagem leva só o bangalô escolhido.
+      expect(cardMessage).toBe("Olá! Vi o site e gostaria de um orçamento para o Bangalô Sora.");
+
+      const final = page
+        .locator("section", { has: page.getByRole("heading", { name: "Tem uma data em mente?" }) })
+        .getByRole("link", { name: "Falar no WhatsApp" });
+      await expect(final).toBeVisible();
+      expect(await final.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/55\d+\?text=/);
     });
 
     test("não deixa atravessar um dia ocupado: o clique vira nova entrada", async ({ page }) => {
