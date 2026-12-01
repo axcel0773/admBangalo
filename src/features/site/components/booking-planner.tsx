@@ -167,14 +167,23 @@ function StaySummary() {
         <Estimate />
       </div>
       {whatsappHref ? (
-        <a
-          href={whatsappHref}
-          {...external}
-          className={cn(pill.base, pill.whatsapp, "hidden min-h-14 lg:flex")}
-        >
-          <WhatsappIcon />
-          Pedir orçamento no WhatsApp
-        </a>
+        // Sem datas, a mensagem leva só o bangalô escolhido. Em uma linha só: num cartão
+        // estreito o texto encurta para "Pedir orçamento" (consulta de contêiner).
+        <div className="@container">
+          <a
+            href={whatsappHref}
+            {...external}
+            className={cn(
+              pill.base,
+              pill.whatsapp,
+              "flex min-h-14 w-full gap-2 px-3 text-[15px] whitespace-nowrap",
+            )}
+          >
+            <WhatsappIcon />
+            <span className="@min-[280px]:hidden">Pedir orçamento</span>
+            <span className="hidden @min-[280px]:inline">Pedir orçamento no WhatsApp</span>
+          </a>
+        </div>
       ) : (
         <p className="m-0 font-semibold">Contato em breve.</p>
       )}
