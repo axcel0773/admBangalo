@@ -20,13 +20,25 @@ interface ReceiptFieldProps {
   reservationId: string;
   /** Avisa o formulário para segurar o envio enquanto o arquivo sobe. */
   onUploadingChange: (uploading: boolean) => void;
+  /** Nome do campo enviado com o caminho (padrão `receipt_path`). */
+  name?: string;
+  label?: string;
+  /** Texto do botão antes de escolher o arquivo. */
+  emptyText?: string;
 }
 
 /**
  * Comprovante opcional. O arquivo sobe direto para o Storage assim que é escolhido
  * (fotos são reduzidas antes); o formulário só envia o caminho em `receipt_path`.
  */
-export function ReceiptField({ ownerId, reservationId, onUploadingChange }: ReceiptFieldProps) {
+export function ReceiptField({
+  ownerId,
+  reservationId,
+  onUploadingChange,
+  name = "receipt_path",
+  label = "Comprovante (opcional)",
+  emptyText = "Foto ou PDF do comprovante",
+}: ReceiptFieldProps) {
   const inputId = useId();
   const [upload, setUpload] = useState<UploadState>({ status: "empty" });
 
@@ -56,7 +68,7 @@ export function ReceiptField({ ownerId, reservationId, onUploadingChange }: Rece
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-semibold text-ink-soft">Comprovante (opcional)</span>
+      <span className="text-[13px] font-semibold text-ink-soft">{label}</span>
       <label
         htmlFor={inputId}
         className={cn(
@@ -70,7 +82,7 @@ export function ReceiptField({ ownerId, reservationId, onUploadingChange }: Rece
           <Paperclip className="size-4 shrink-0" aria-hidden="true" />
         )}
         <span className="truncate">
-          {upload.status === "empty" && "Foto ou PDF do comprovante"}
+          {upload.status === "empty" && emptyText}
           {upload.status === "uploading" && `Enviando ${upload.name}…`}
           {upload.status === "done" && `${upload.name} anexado`}
           {upload.status === "error" && "Escolher outro arquivo"}
@@ -83,7 +95,7 @@ export function ReceiptField({ ownerId, reservationId, onUploadingChange }: Rece
         className="sr-only"
         onChange={(event) => handleFile(event.target.files?.[0])}
       />
-      <input type="hidden" name="receipt_path" value={upload.status === "done" ? upload.path : ""} />
+      <input type="hidden" name={name} value={upload.status === "done" ? upload.path : ""} />
       {upload.status === "error" ? (
         <p role="alert" className="text-xs font-semibold text-danger-ink">
           {upload.message}

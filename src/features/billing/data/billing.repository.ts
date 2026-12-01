@@ -128,10 +128,13 @@ export function createBillingRepository(db: DbClient) {
       if (error) throw new MutationError(friendlyDbMessage(error, "Não foi possível registrar o pagamento."));
     },
 
-    async findPayment(reservationId: string, paymentId: string): Promise<Pick<Payment, "id" | "kind" | "amount"> | null> {
+    async findPayment(
+      reservationId: string,
+      paymentId: string,
+    ): Promise<Pick<Payment, "id" | "kind" | "amount" | "receipt_path"> | null> {
       const { data } = await db
         .from("payments")
-        .select("id, kind, amount")
+        .select("id, kind, amount, receipt_path")
         .eq("id", paymentId)
         .eq("reservation_id", reservationId)
         .maybeSingle();
