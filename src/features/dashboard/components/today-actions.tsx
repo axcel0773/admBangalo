@@ -37,8 +37,8 @@ export function TodayActions({ actions }: { actions: TodayAction[] }) {
                 <Link href={hrefFor(action)} className="flex items-center gap-3 py-3 text-ink">
                   <IconTile tone={tone.tile}>{tone.icon}</IconTile>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold">{action.title}</span>
-                    <span className={cn("block truncate text-xs", tone.text)}>{action.subtitle}</span>
+                    <span className="block text-sm font-semibold">{action.title}</span>
+                    <span className={cn("block text-xs", tone.text)}>{action.subtitle}</span>
                   </span>
                 </Link>
               </li>
