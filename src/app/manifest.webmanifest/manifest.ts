@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
-export default function manifest(): MetadataRoute.Manifest {
+/** Manifest do app (PWA). Só as telas do app apontam para ele; a página pública /reservar, não. */
+export function appManifest(): MetadataRoute.Manifest {
   return {
     name: "Bangalôs — Gestão de hospedagem",
     short_name: "Bangalôs",

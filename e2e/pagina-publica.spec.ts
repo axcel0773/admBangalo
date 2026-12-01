@@ -60,6 +60,42 @@ test.describe("página pública de reservas", () => {
     await expect(page.locator('a[href^="https://wa.me/55"]').first()).toBeAttached();
   });
 
+  test("nada na página leva ao app: links, instalação e service worker", async ({ page }) => {
+    await page.goto("/reservar");
+
+    // Só âncoras da própria página, WhatsApp e Google Maps.
+    const hrefs = await page
+      .locator("a[href]")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+    expect(hrefs.length).toBeGreaterThan(0);
+    for (const href of hrefs) {
+      expect(href, `link inesperado: ${href}`).toMatch(
+        /^(#[\w-]+|https:\/\/wa\.me\/55\d+\?text=|https:\/\/www\.google\.com\/maps)/,
+      );
+    }
+
+    // Sem "Instalar app" (manifest) e sem o service worker do app.
+    await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    const workers = await page.evaluate(async () =>
+      "serviceWorker" in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0,
+    );
+    expect(workers).toBe(0);
+  });
+
+  test("buscadores só veem a página pública", async ({ request }) => {
+    const site = await request.get("/reservar");
+    expect(site.headers()["x-robots-tag"]).toBeUndefined();
+
+    const login = await request.get("/login");
+    expect(login.headers()["x-robots-tag"]).toContain("noindex");
+
+    const robots = await (await request.get("/robots.txt")).text();
+    expect(robots).toContain("Allow: /reservar$");
+    expect(robots).toMatch(/^Disallow: \/$/m);
+    expect(robots).not.toContain("Allow: /login");
+  });
+
   test.describe("no celular", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 

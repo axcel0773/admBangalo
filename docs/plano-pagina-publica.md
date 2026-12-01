@@ -26,6 +26,7 @@
 - **Campos "No site" do bangalô:** o schema fica em `features/chalets/schemas.ts` (são colunas de `chalets`). Os destaques vão num campo só, um por linha.
 - **Endereço (slug):** a dona não escolhe. Na primeira vez que ela salva sem a linha do seed, usa `SITE_SLUG` ou `pagina-<início do id>`. A tela avisa quando o `SITE_SLUG` não aponta para a página dela.
 - **Fotos da dona:** a primeira foto enviada já vira a capa. "Usar na capa" é um botão (`aria-pressed`) em cada foto, porque cada foto tem o próprio formulário. A descrição é conferida antes do envio do arquivo.
+- **Isolamento do app (pedido do dono):** quem chega pelo Google não pode ir para o app. A página pública não tem o manifest do PWA (ele saiu da convenção `app/manifest.ts`, que o põe em todas as páginas, e virou rota comum), não registra o service worker (`register: false` no Serwist + `ServiceWorkerRegistration`, que pula `/reservar`), e o Google só indexa `/reservar`: `robots.txt` sem `/login` e `X-Robots-Tag: noindex` no resto do app.
 - **`proxy.ts`:** `sitemap.xml` saiu do matcher (senão ia para o login).
 - **`.lintstagedrc.json`:** `--no-warn-ignored`, porque o pre-commit falhava em arquivo ignorado (`src/types/database.ts`).
 - **Problema antigo encontrado (fora do escopo):** a cor padrão de `chalets` no banco (`#2f6f4f`) não está na paleta do formulário. Bangalô criado fora do app só salva depois de escolher uma cor.

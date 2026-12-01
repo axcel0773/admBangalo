@@ -7,3 +7,10 @@ export const PUBLIC_PATHS = ["/login", "/auth", "/offline", "/ical", "/api/cron"
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
+
+/** Página pública de reservas: o que vem do Google. Nada dela pode levar ao app. */
+export const PUBLIC_SITE_PATH = "/reservar";
+
+export function isPublicSitePath(pathname: string): boolean {
+  return pathname === PUBLIC_SITE_PATH || pathname.startsWith(`${PUBLIC_SITE_PATH}/`);
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isPublicPath } from "./public-paths";
+import { isPublicPath, isPublicSitePath } from "./public-paths";
 
 describe("rotas públicas", () => {
   it("página pública, login e iCal abrem sem login", () => {
@@ -15,5 +15,13 @@ describe("rotas públicas", () => {
     expect(isPublicPath("/reservas")).toBe(false);
     expect(isPublicPath("/reservar-tudo")).toBe(false);
     expect(isPublicPath("/configuracoes/site")).toBe(false);
+  });
+
+  it("separa a página pública do resto (sem PWA nem indexação do app)", () => {
+    expect(isPublicSitePath("/reservar")).toBe(true);
+    expect(isPublicSitePath("/reservar/previa")).toBe(true);
+    expect(isPublicSitePath("/reservar-tudo")).toBe(false);
+    expect(isPublicSitePath("/login")).toBe(false);
+    expect(isPublicSitePath("/")).toBe(false);
   });
 });

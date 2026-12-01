@@ -3,6 +3,7 @@ import { Fraunces, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { KeyboardManager } from "@/components/layout/keyboard-manager";
+import { ServiceWorkerRegistration } from "@/components/layout/service-worker-registration";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 import "./globals.css";
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
   description: "Gestão de bangalôs: reservas, hóspedes, calendário e financeiro.",
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
   formatDetection: { telephone: false },
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: [
       { url: "/icons/icon.svg", type: "image/svg+xml" },
@@ -63,6 +65,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         {children}
         <KeyboardManager />
+        <ServiceWorkerRegistration />
       </body>
     </html>
   );

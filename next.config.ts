@@ -20,7 +20,11 @@ function baseConfig(development: boolean): NextConfig {
       // Se duas regras casam a mesma rota, o Next envia os dois cabeçalhos (e o navegador aplica
       // os dois CSPs). Por isso a regra geral exclui /reservar com lookahead negativo.
       return [
-        { source: "/:path((?!reservar$|reservar/).*)", headers: securityHeaders(input) },
+        {
+          source: "/:path((?!reservar$|reservar/).*)",
+          // Fora a página pública, nada do app aparece no Google (nem a tela de login).
+          headers: [...securityHeaders(input), { key: "X-Robots-Tag", value: "noindex, nofollow" }],
+        },
         // Página pública: só ela libera o iframe do Google Maps.
         { source: "/reservar", headers: securityHeaders({ ...input, allowMapsFrame: true }) },
         {
@@ -45,6 +49,8 @@ export default function config(phase: string): NextConfig {
   const withSerwist = withSerwistInit({
     swSrc: "src/app/sw.ts",
     swDest: "public/sw.js",
+    // Registrado por <ServiceWorkerRegistration>, que pula a página pública /reservar.
+    register: false,
     // Página exibida sem conexão; precisa estar no precache.
     additionalPrecacheEntries: [{ url: "/offline", revision: crypto.randomUUID() }],
   });
