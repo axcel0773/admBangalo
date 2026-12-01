@@ -5,6 +5,11 @@ export type Chalet = Tables<"chalets">;
 /** Regra interna do condomínio: cada bangalô recebe no máximo 6 pessoas. */
 export const MAX_CHALET_GUESTS = 6;
 
+/** Página pública: até 6 destaques curtos por bangalô ("Até 6 pessoas", "Ar-condicionado"…). */
+export const SITE_HIGHLIGHTS_MAX = 6;
+export const SITE_HIGHLIGHT_MAX_LENGTH = 30;
+export const SITE_SUBTITLE_MAX_LENGTH = 80;
+
 export interface ChaletColor {
   value: string;
   label: string;

@@ -211,29 +211,3 @@ export const sitePhotoFormSchema = z.object({
 });
 
 export type SitePhotoInput = z.output<typeof sitePhotoFormSchema>;
-
-export const SITE_HIGHLIGHTS_MAX = 6;
-export const SITE_HIGHLIGHT_MAX_LENGTH = 30;
-
-/** Campos "No site" do formulário do bangalô. */
-export const chaletSiteFieldsSchema = z.object({
-  show_on_site: checkbox,
-  site_subtitle: optionalText(80),
-  site_highlights: z
-    .array(z.string().trim())
-    .transform((items) => items.filter(Boolean))
-    .pipe(
-      z
-        .array(
-          z
-            .string()
-            .max(
-              SITE_HIGHLIGHT_MAX_LENGTH,
-              `Cada destaque tem no máximo ${SITE_HIGHLIGHT_MAX_LENGTH} letras`,
-            ),
-        )
-        .max(SITE_HIGHLIGHTS_MAX, `No máximo ${SITE_HIGHLIGHTS_MAX} destaques`),
-    ),
-});
-
-export type ChaletSiteFieldsInput = z.output<typeof chaletSiteFieldsSchema>;
