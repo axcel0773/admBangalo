@@ -57,6 +57,9 @@ export type Database = {
           active: boolean;
           ical_token: string;
           photo_path: string | null;
+          site_subtitle: string | null;
+          site_highlights: string[];
+          show_on_site: boolean;
         } & Timestamps;
         Insert: {
           id?: string;
@@ -72,6 +75,9 @@ export type Database = {
           active?: boolean;
           ical_token?: string;
           photo_path?: string | null;
+          site_subtitle?: string | null;
+          site_highlights?: string[];
+          show_on_site?: boolean;
         };
         Update: Partial<Database["public"]["Tables"]["chalets"]["Insert"]>;
         Relationships: [];
@@ -263,6 +269,53 @@ export type Database = {
           total: number;
         };
         Update: Partial<Database["public"]["Tables"]["stay_packages"]["Insert"]>;
+        Relationships: [];
+      };
+      site_settings: {
+        Row: {
+          owner_id: string;
+          slug: string;
+          enabled: boolean;
+          whatsapp_phone: string | null;
+          address_line: string | null;
+          maps_query: string | null;
+        } & Timestamps;
+        Insert: {
+          owner_id?: string;
+          slug: string;
+          enabled?: boolean;
+          whatsapp_phone?: string | null;
+          address_line?: string | null;
+          maps_query?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["site_settings"]["Insert"]>;
+        Relationships: [];
+      };
+      site_photos: {
+        Row: {
+          id: string;
+          owner_id: string;
+          chalet_id: string | null;
+          path: string;
+          caption: string | null;
+          alt: string;
+          position: number;
+          is_hero: boolean;
+          in_gallery: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          owner_id?: string;
+          chalet_id?: string | null;
+          path: string;
+          caption?: string | null;
+          alt: string;
+          position?: number;
+          is_hero?: boolean;
+          in_gallery?: boolean;
+        };
+        Update: Partial<Database["public"]["Tables"]["site_photos"]["Insert"]>;
         Relationships: [];
       };
       brokers: {
@@ -575,6 +628,14 @@ export type Database = {
           summary: string;
           chalet_name: string;
         }[];
+      };
+      public_site: {
+        Args: { p_slug: string; p_preview?: boolean };
+        Returns: Json;
+      };
+      public_site_busy: {
+        Args: { p_slug: string; p_from: string; p_to: string; p_preview?: boolean };
+        Returns: { chalet_id: string; starts_on: string; ends_on: string }[];
       };
       create_reservation: {
         Args: { payload: Json };
