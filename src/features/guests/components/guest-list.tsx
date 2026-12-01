@@ -81,7 +81,7 @@ export function GuestList({ guests, searched }: { guests: GuestSummary[]; search
                 <span className="flex items-center gap-3">
                   <Avatar name={guest.full_name} size="sm" />
                   <RowLink href={paths.guest(guest.id)}>
-                    <span className="font-semibold">{guest.full_name}</span>
+                    <span className="font-semibold whitespace-nowrap">{guest.full_name}</span>
                   </RowLink>
                 </span>
               </Td>

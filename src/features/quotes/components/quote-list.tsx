@@ -91,7 +91,7 @@ export function QuoteList({ quotes, filtered = false, chaletColors = {} }: Quote
                     <FileText />
                   </IconTile>
                   <RowLink href={paths.quote(quote.id)}>
-                    <span className="font-semibold">{quote.guest_name}</span>
+                    <span className="font-semibold whitespace-nowrap">{quote.guest_name}</span>
                   </RowLink>
                 </span>
               </Td>

@@ -83,7 +83,7 @@ export function ReservationList({ reservations, chaletColors = {} }: Reservation
               <span className="flex items-center gap-3">
                 <Avatar name={reservation.main_guest_name} size="sm" />
                 <RowLink href={paths.reservation(reservation.reservation_id)}>
-                  <span className="font-semibold">{reservation.main_guest_name}</span>
+                  <span className="font-semibold whitespace-nowrap">{reservation.main_guest_name}</span>
                 </RowLink>
               </span>
             </Td>
@@ -113,7 +113,7 @@ export function ReservationList({ reservations, chaletColors = {} }: Reservation
   );
 }
 
-/** Computador: resumo do que está na lista (ao lado da tabela). */
+/** Computador: resumo do que está na lista (acima da tabela). */
 export function ReservationListSummary({ reservations }: { reservations: ReservationListItem[] }) {
   const active = reservations.filter((reservation) => reservation.status !== "cancelled");
   const nights = active.reduce((sum, reservation) => sum + reservation.nights, 0);
@@ -121,22 +121,19 @@ export function ReservationListSummary({ reservations }: { reservations: Reserva
   const due = active.reduce((sum, reservation) => sum + Math.max(reservation.balance_due, 0), 0);
   const unpaid = active.filter((reservation) => reservation.payment_status === "unpaid").length;
   const rows: [string, ReactNode, string?][] = [
-    ["Reservas", reservations.length],
+    ["Reservas na lista", reservations.length],
     ["Noites", nights],
     ["Total", <Money key="t" value={total} whole />],
     ["Falta receber", <Money key="d" value={due} whole />, due > 0 ? "text-accent-ink" : undefined],
     ["Não pagas", unpaid, unpaid > 0 ? "text-danger-ink" : undefined],
   ];
   return (
-    <section aria-labelledby="list-summary" className="rounded-card bg-surface p-5 shadow-card">
-      <h2 id="list-summary" className="mb-2 font-display text-lg font-semibold">
-        Nesta lista
-      </h2>
-      <dl className="divide-y divide-line text-sm">
+    <section aria-label="Resumo desta lista">
+      <dl className="grid grid-cols-5 gap-4">
         {rows.map(([label, value, tone]) => (
-          <div key={label} className="flex items-center justify-between py-2.5">
-            <dt className="text-ink-muted">{label}</dt>
-            <dd className={`font-bold tabular-nums ${tone ?? ""}`}>{value}</dd>
+          <div key={label} className="rounded-card bg-surface px-5 py-4 shadow-card">
+            <dt className="text-xs text-ink-muted">{label}</dt>
+            <dd className={`mt-1 font-display text-2xl font-semibold tabular-nums ${tone ?? ""}`}>{value}</dd>
           </div>
         ))}
       </dl>

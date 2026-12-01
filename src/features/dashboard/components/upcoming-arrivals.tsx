@@ -22,7 +22,7 @@ export function UpcomingArrivals({ arrivals }: { arrivals: UpcomingArrival[] }) 
             <li key={arrival.reservationId}>
               <Link
                 href={`${routes.reservations}/${arrival.reservationId}`}
-                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl py-3 text-ink transition-colors hover:bg-subtle lg:grid-cols-[auto_minmax(11rem,1.6fr)_minmax(6rem,0.8fr)_minmax(9rem,1.2fr)_auto] lg:gap-x-5 lg:px-2"
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl py-3 text-ink transition-colors hover:bg-subtle lg:grid-cols-[auto_minmax(8rem,1.6fr)_minmax(4.5rem,0.7fr)_minmax(7.5rem,1fr)_auto] lg:gap-x-4 lg:px-2"
               >
                 <Avatar name={arrival.guestName} size="sm" />
                 <span className="min-w-0">
