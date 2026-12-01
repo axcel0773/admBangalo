@@ -75,6 +75,8 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
             echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            # Página pública: o E2E semeia uma página com este endereço.
+            echo "SITE_SLUG=pagina-e2e"
           } >> "$GITHUB_ENV"
       - run: npm ci
       - run: npx playwright install --with-deps chromium

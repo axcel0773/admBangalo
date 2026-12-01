@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 import {
   getPublicSite,
@@ -21,6 +22,9 @@ interface ReservarPageProps {
 const PATH = "/reservar";
 
 async function load() {
+  // Sempre na hora da visita: sem isto o build pré-renderiza a página (datas velhas ou um 404
+  // congelado, já que no build não há SITE_SLUG nem banco).
+  await connection();
   const slug = siteSlug();
   return slug ? getPublicSite({ slug, preview: false }) : null;
 }

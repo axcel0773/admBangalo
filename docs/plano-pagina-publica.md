@@ -4,15 +4,31 @@
 
 ## Andamento
 
-- ⬜ Etapa 0 — preparação
-- ⬜ Etapa 1 — banco (migração 0025)
-- ⬜ Etapa 2 — domínio da página (funções puras + testes)
-- ⬜ Etapa 3 — dados e serviços
-- ⬜ Etapa 4 — rota `/reservar`, segurança e SEO
-- ⬜ Etapa 5 — componentes da página (desktop e celular)
-- ⬜ Etapa 6 — Configurações › Página do site (para a dona)
-- ⬜ Etapa 7 — testes E2E e conferência visual
-- ⬜ Etapa 8 — conteúdo real, ativação e Google Empresa
+- ✅ Etapa 0 — preparação
+- ✅ Etapa 1 — banco (migração 0025)
+- ✅ Etapa 2 — domínio da página (funções puras + testes)
+- ✅ Etapa 3 — dados e serviços
+- ✅ Etapa 4 — rota `/reservar`, segurança e SEO
+- ✅ Etapa 5 — componentes da página (desktop e celular)
+- ✅ Etapa 6 — Configurações › Página do site (para a dona)
+- ✅ Etapa 7 — testes E2E e conferência visual
+- ⬜ Etapa 8 — conteúdo real, ativação e Google Empresa (**espera autorização do dono**)
+
+### Desvios do plano (o código venceu)
+
+- **Cache:** a página é dinâmica (`connection()`), sem ISR de 5 min. Pré-renderizar no build congelaria um 404 (no build do CI não há banco nem `SITE_SLUG`) e datas velhas; as duas funções do banco são leves.
+- **Prévia:** rota própria `/reservar/previa` (pede login, `noindex`, bloqueada no `robots.txt`), em vez de `/reservar?previa=1`, para a página pública nunca ler cookies.
+- **Storage `site-photos`:** além de inserir, trocar e apagar, a dona tem política de **leitura** na própria pasta (o Storage exige para apagar). O `anon` não tem nenhuma política; as fotos abrem pela URL pública do bucket.
+- **`monthGrid`** devolve semanas (`(IsoDate | null)[][]`), não uma lista plana. As datas da mensagem usam `formatShortDate` ("05/12"); `formatDayMonth` não existe.
+- **Fotos:** `next/image` com `unoptimized` e sem `remotePatterns` (o Next 16 recusa otimizar imagens de IP local, e as fotos já sobem reduzidas a 1600 px).
+- **Calendário:** dias indisponíveis usam `aria-disabled` (não `disabled`), para continuar navegáveis pelo teclado. O dia de entrada de uma reserva continua clicável como **saída**.
+- **Ordem dos bangalôs:** `public_site` ordena por `created_at` e nome; na página, bangalô com fotos vem primeiro (e é o escolhido no planejador).
+- **Campos "No site" do bangalô:** o schema fica em `features/chalets/schemas.ts` (são colunas de `chalets`). Os destaques vão num campo só, um por linha.
+- **Endereço (slug):** a dona não escolhe. Na primeira vez que ela salva sem a linha do seed, usa `SITE_SLUG` ou `pagina-<início do id>`. A tela avisa quando o `SITE_SLUG` não aponta para a página dela.
+- **Fotos da dona:** a primeira foto enviada já vira a capa. "Usar na capa" é um botão (`aria-pressed`) em cada foto, porque cada foto tem o próprio formulário. A descrição é conferida antes do envio do arquivo.
+- **`proxy.ts`:** `sitemap.xml` saiu do matcher (senão ia para o login).
+- **`.lintstagedrc.json`:** `--no-warn-ignored`, porque o pre-commit falhava em arquivo ignorado (`src/types/database.ts`).
+- **Problema antigo encontrado (fora do escopo):** a cor padrão de `chalets` no banco (`#2f6f4f`) não está na paleta do formulário. Bangalô criado fora do app só salva depois de escolher uma cor.
 
 ---
 
