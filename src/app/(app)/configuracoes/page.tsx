@@ -27,7 +27,9 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title="Configurações" />
-      <PageBody>
+      {/* Computador: menu à esquerda, aparência e notificações à direita. */}
+      <PageBody className="lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
+        <div className="contents lg:flex lg:flex-col lg:gap-7">
         <Card className="flex items-center gap-4 p-5">
           <Avatar name={owner.fullName} src={owner.avatarUrl} color="#F29A3E" size="lg" />
           <div className="min-w-0 flex-1">
@@ -111,7 +113,9 @@ export default async function SettingsPage() {
             subtitle="Foto, nome, nome do negócio e chave Pix"
           />
         </ListCard>
+        </div>
 
+        <div className="contents lg:flex lg:flex-col lg:gap-7">
         <CardSection title="Aparência" titleId="settings-theme">
           <ThemeChooser />
           <p className="text-ink-muted mt-3 text-xs">
@@ -129,6 +133,7 @@ export default async function SettingsPage() {
             Sair da conta
           </Button>
         </form>
+        </div>
       </PageBody>
     </>
   );

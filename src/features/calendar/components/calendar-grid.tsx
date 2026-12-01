@@ -4,7 +4,7 @@ import Link from "next/link";
 import { paths } from "@/components/layout/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/cn";
-import { pluralize } from "@/lib/format";
+import { formatCurrencyRounded, pluralize } from "@/lib/format";
 
 import type { CalendarBlockSegment, CalendarDay, CalendarGrid as Grid, CalendarSegment } from "../domain";
 
@@ -43,6 +43,7 @@ function SegmentBar({ segment, color, row }: { segment: CalendarSegment; color: 
         <span className="min-w-0">
           <span className="block truncate text-[13px] font-bold">{stay.main_guest_name}</span>
           <span className="block truncate text-[11px] text-ink-soft">
+            {segment.span >= 3 && stay.grand_total ? `${formatCurrencyRounded(stay.grand_total)} · ` : ""}
             {pluralize(stay.guests_count, "pessoa", "pessoas")}
             {pending ? " · pendente" : stay.balance_due > 0 ? " · saldo aberto" : " · pago"}
           </span>
@@ -100,7 +101,7 @@ export function CalendarGrid({ grid }: { grid: Grid }) {
     <section aria-label="Ocupação por bangalô" className="overflow-x-auto rounded-card bg-surface p-2 shadow-card">
       <div
         className="grid min-w-[900px]"
-        style={{ gridTemplateColumns: columns, gridTemplateRows: `72px repeat(${grid.rows.length}, 96px)` }}
+        style={{ gridTemplateColumns: columns, gridTemplateRows: `72px repeat(${grid.rows.length}, 112px)` }}
       >
         {grid.days.map((day, index) => (
           <DayHeader key={day.date} day={day} column={index + 2} />

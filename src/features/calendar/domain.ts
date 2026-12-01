@@ -18,6 +18,8 @@ export interface CalendarStay {
   status: Enums<"reservation_status">;
   payment_status: "cancelled" | "unpaid" | "partial" | "paid";
   balance_due: number;
+  /** Total da reserva (mostrado na barra do computador). */
+  grand_total?: number;
 }
 
 /** Datas bloqueadas (manutenção ou calendário externo), na grade e na agenda. */
@@ -285,4 +287,67 @@ export function nightOccupancy(
 export function shiftCalendarMonth(month: IsoDate, delta: number): IsoDate {
   const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + delta, 1));
   return date.toISOString().slice(0, 10);
+}
+
+/* ---------- Quadros do período (computador): entradas, saídas e noites livres ---------- */
+
+export interface PeriodMove {
+  reservationId: string;
+  guestName: string;
+  chaletId: string;
+  date: IsoDate;
+  nights: number;
+}
+
+export interface PeriodFree {
+  chaletId: string;
+  /** Trechos de noites livres seguidas: [de, até) */
+  ranges: { from: IsoDate; to: IsoDate }[];
+  nights: number;
+}
+
+export function buildPeriodAgenda(input: {
+  chalets: Pick<CalendarChalet, "id">[];
+  stays: CalendarStay[];
+  blocks: Pick<CalendarBlock, "chalet_id" | "starts_on" | "ends_on">[];
+  start: IsoDate;
+  days: number;
+}): { arrivals: PeriodMove[]; departures: PeriodMove[]; free: PeriodFree[] } {
+  const end = addDays(input.start, input.days);
+  const active = input.stays.filter((stay) => stay.status !== "cancelled");
+  const move = (stay: CalendarStay, date: IsoDate): PeriodMove => ({
+    reservationId: stay.reservation_id,
+    guestName: stay.main_guest_name,
+    chaletId: stay.chalet_id,
+    date,
+    nights: daysBetween(stay.check_in, stay.check_out),
+  });
+  const byDate = (a: PeriodMove, b: PeriodMove) => a.date.localeCompare(b.date) || a.guestName.localeCompare(b.guestName, "pt-BR");
+  const arrivals = active
+    .filter((stay) => stay.check_in >= input.start && stay.check_in < end)
+    .map((stay) => move(stay, stay.check_in))
+    .sort(byDate);
+  const departures = active
+    .filter((stay) => stay.check_out >= input.start && stay.check_out < end)
+    .map((stay) => move(stay, stay.check_out))
+    .sort(byDate);
+
+  const free = input.chalets.map((chalet): PeriodFree => {
+    const ranges: { from: IsoDate; to: IsoDate }[] = [];
+    let nights = 0;
+    for (let index = 0; index < input.days; index += 1) {
+      const day = addDays(input.start, index);
+      const taken =
+        active.some((stay) => stay.chalet_id === chalet.id && stay.check_in <= day && day < stay.check_out) ||
+        input.blocks.some((block) => block.chalet_id === chalet.id && block.starts_on <= day && day < block.ends_on);
+      if (taken) continue;
+      nights += 1;
+      const last = ranges.at(-1);
+      if (last && last.to === day) last.to = addDays(day, 1);
+      else ranges.push({ from: day, to: addDays(day, 1) });
+    }
+    return { chaletId: chalet.id, ranges, nights };
+  });
+
+  return { arrivals, departures, free };
 }

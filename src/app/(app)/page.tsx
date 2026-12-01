@@ -45,14 +45,34 @@ export default async function DashboardPage() {
           Buscar página, hóspede ou reserva
         </Link>
         <SummaryCards summary={dashboard.summary} />
-        <TodayActions actions={dashboard.actions} />
-        <TodayAgenda events={dashboard.agenda} />
-        <ChaletList chalets={dashboard.chalets} />
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:gap-5 lg:grid-cols-2">
-          <ReceivablesCard receivables={dashboard.receivables} totalCount={dashboard.summary.receivableCount} />
-          <UpcomingArrivals arrivals={dashboard.upcoming} />
+        {/*
+          Celular: uma coluna, na ordem dos "order-*". Computador largo (xl): à esquerda o que
+          acontece (hoje e chegadas), à direita o que pede ação (atenção e cobranças).
+        */}
+        <div className="contents xl:grid xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start xl:gap-7">
+          <div className="contents xl:flex xl:flex-col xl:gap-7">
+            <div className="order-2 empty:hidden xl:order-none">
+              <TodayAgenda events={dashboard.agenda} />
+            </div>
+            <div className="order-5 xl:order-none">
+              <UpcomingArrivals arrivals={dashboard.upcoming} />
+            </div>
+          </div>
+          <div className="contents xl:flex xl:flex-col xl:gap-7">
+            <div className="order-1 empty:hidden xl:order-none">
+              <TodayActions actions={dashboard.actions} />
+            </div>
+            <div className="order-4 xl:order-none">
+              <ReceivablesCard receivables={dashboard.receivables} totalCount={dashboard.summary.receivableCount} />
+            </div>
+          </div>
         </div>
-        <Shortcuts chaletCount={dashboard.chalets.length} guestCount={dashboard.guestCount} />
+        <div className="order-3 xl:order-none">
+          <ChaletList chalets={dashboard.chalets} />
+        </div>
+        <div className="order-6 xl:order-none">
+          <Shortcuts chaletCount={dashboard.chalets.length} guestCount={dashboard.guestCount} />
+        </div>
       </PageBody>
     </>
   );

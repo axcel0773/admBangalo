@@ -22,22 +22,24 @@ export function UpcomingArrivals({ arrivals }: { arrivals: UpcomingArrival[] }) 
             <li key={arrival.reservationId}>
               <Link
                 href={`${routes.reservations}/${arrival.reservationId}`}
-                className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 py-3 text-ink lg:grid-cols-[auto_1.4fr_1fr_1fr_auto_auto] lg:gap-x-6"
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl py-3 text-ink transition-colors hover:bg-subtle lg:grid-cols-[auto_minmax(11rem,1.6fr)_minmax(6rem,0.8fr)_minmax(9rem,1.2fr)_auto] lg:gap-x-5 lg:px-2"
               >
                 <Avatar name={arrival.guestName} size="sm" />
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold break-words">{arrival.guestName}</span>
+                  <span className="block text-sm font-semibold">{arrival.guestName}</span>
                   <span className="block text-xs text-ink-muted lg:hidden">
                     {arrival.chaletName} · {formatStayRange(arrival.checkIn, arrival.checkOut)}
                   </span>
                 </span>
-                <span className="hidden text-sm lg:block">{arrival.chaletName}</span>
+                <span className="hidden truncate text-sm lg:block">{arrival.chaletName.replace(/^Bangalô\s+/i, "")}</span>
                 <span className="hidden text-sm lg:block">
-                  {formatStayRange(arrival.checkIn, arrival.checkOut)} ·{" "}
-                  {pluralize(arrival.nights, "noite", "noites")}
+                  {formatStayRange(arrival.checkIn, arrival.checkOut)}
+                  <span className="block text-xs text-ink-muted">{pluralize(arrival.nights, "noite", "noites")}</span>
                 </span>
-                <Money value={arrival.total} className="hidden text-sm lg:block" />
-                <PaymentStatusBadge status={arrival.paymentStatus} />
+                <span className="flex flex-col items-end gap-1">
+                  <Money value={arrival.total} className="hidden text-sm font-semibold lg:block" />
+                  <PaymentStatusBadge status={arrival.paymentStatus} />
+                </span>
               </Link>
             </li>
           ))}

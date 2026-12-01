@@ -63,14 +63,18 @@ export default async function GuestsPage({ searchParams }: GuestsPageProps) {
           </>
         }
       />
-      <PageBody className="max-w-3xl">
-        <SearchForm
-          label="Buscar hóspede"
-          placeholder="Nome, CPF ou telefone"
-          defaultValue={q}
-          hiddenParams={filter === "all" ? undefined : { filtro: filter }}
-        />
-        <FilterChips label="Filtrar hóspedes" chips={chips} />
+      <PageBody className="max-w-3xl lg:max-w-7xl">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
+          <div className="lg:w-[28rem]">
+            <SearchForm
+              label="Buscar hóspede"
+              placeholder="Nome, CPF ou telefone"
+              defaultValue={q}
+              hiddenParams={filter === "all" ? undefined : { filtro: filter }}
+            />
+          </div>
+          <FilterChips label="Filtrar hóspedes" chips={chips} />
+        </div>
         <GuestList guests={guests} searched={Boolean(q) || filter !== "all"} />
         {nextSize ? <ShowMore href={hrefFor(filter, q, nextSize)} shown={guests.length} /> : null}
       </PageBody>

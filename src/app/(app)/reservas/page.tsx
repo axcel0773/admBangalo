@@ -12,6 +12,7 @@ import {
   listReservations,
   RESERVATION_VIEWS,
   ReservationList,
+  ReservationListSummary,
   type ReservationView,
 } from "@/features/reservations";
 
@@ -65,13 +66,25 @@ export default async function ReservationsPage({ searchParams }: ReservationsPag
           </ButtonLink>
         }
       />
-      <PageBody className="max-w-4xl">
+      <PageBody className="max-w-4xl lg:max-w-7xl">
         <div className="flex flex-col gap-2.5">
           <FilterChips label="Situação" chips={viewChips} />
           {chalets.length > 1 ? <FilterChips label="Bangalô" chips={chaletChips} /> : null}
         </div>
-        <ReservationList reservations={reservations} />
-        {nextSize ? <ShowMore href={hrefFor(view, chale, nextSize)} shown={reservations.length} /> : null}
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start lg:gap-6">
+          <div className="flex flex-col gap-4">
+            <ReservationList
+              reservations={reservations}
+              chaletColors={Object.fromEntries(chalets.map((chalet) => [chalet.id, chalet.color]))}
+            />
+            {nextSize ? <ShowMore href={hrefFor(view, chale, nextSize)} shown={reservations.length} /> : null}
+          </div>
+          {reservations.length > 0 ? (
+            <div className="hidden lg:block">
+              <ReservationListSummary reservations={reservations} />
+            </div>
+          ) : null}
+        </div>
       </PageBody>
     </>
   );

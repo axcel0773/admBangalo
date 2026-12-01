@@ -8,12 +8,14 @@ import {
   buildCalendarGrid,
   buildDayAgenda,
   buildDays,
+  buildPeriodAgenda,
   CalendarGrid,
   CalendarLegend,
   DatePicker,
   DayAgenda,
   getCalendarData,
   getPickerOccupancy,
+  PeriodAgenda,
   PeriodNav,
   WeekStrip,
 } from "@/features/calendar";
@@ -49,6 +51,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
     getPickerOccupancy(selectedDay),
   ]);
   const grid = buildCalendarGrid({ chalets, stays, blocks, start, days: GRID_DAYS, today });
+  const period = buildPeriodAgenda({ chalets, stays, blocks, start, days: GRID_DAYS });
   const week = buildDays(start, WEEK_DAYS, today);
   const agenda = buildDayAgenda(chalets, stays, selectedDay, blocks);
   const monthLabel = monthFormatter.format(new Date(`${start}T00:00:00Z`));
@@ -120,6 +123,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
             {grid.occupiedNights} de {grid.totalNights} noites ocupadas no período
             {grid.totalNights > 0 ? ` (${formatPercent(grid.occupiedNights / grid.totalNights)})` : ""}.
           </p>
+          <PeriodAgenda arrivals={period.arrivals} departures={period.departures} free={period.free} chalets={chalets} />
         </div>
       </PageBody>
     </>
