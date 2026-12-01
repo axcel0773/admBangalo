@@ -32,7 +32,9 @@ export function ChaletList({ chalets }: { chalets: ChaletOverview[] }) {
           Ver ocupação
         </Link>
       </div>
-      <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:gap-4.5 md:overflow-visible md:px-0 lg:grid-cols-3">
+      <div className={`scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:gap-4.5 md:overflow-visible md:px-0 ${
+          chalets.length >= 3 ? "lg:grid-cols-3" : ""
+        }`}>
         {chalets.map((chalet) => (
           <ChaletCard key={chalet.id} chalet={chalet} />
         ))}

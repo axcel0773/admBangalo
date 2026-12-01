@@ -6,6 +6,7 @@ import {
   buildDays,
   buildMonthGrid,
   nightOccupancy,
+  buildPeriodAgenda,
   checkoutsByDay,
   checkoutChaletIds,
   shiftCalendarMonth,
@@ -201,5 +202,37 @@ describe("saídas no calendário", () => {
   it("ids dos bangalôs que saem no dia", () => {
     expect(checkoutChaletIds(stays, "2027-01-12")).toEqual(["asahi", "sora"]);
     expect(checkoutChaletIds(stays, "2027-01-03")).toEqual([]);
+  });
+});
+
+describe("quadros do período", () => {
+  const base = { guests_count: 2, payment_status: "paid" as const, balance_due: 0 };
+  it("entradas, saídas e noites livres das 2 semanas", () => {
+    const agenda = buildPeriodAgenda({
+      chalets: [{ id: "a" }, { id: "b" }],
+      stays: [
+        { ...base, reservation_id: "r1", chalet_id: "a", main_guest_name: "Ana", check_in: "2026-12-27", check_out: "2027-01-02", status: "confirmed" },
+        { ...base, reservation_id: "r2", chalet_id: "b", main_guest_name: "Bia", check_in: "2026-12-29", check_out: "2027-01-03", status: "confirmed" },
+        { ...base, reservation_id: "r3", chalet_id: "b", main_guest_name: "Cris", check_in: "2026-12-27", check_out: "2026-12-29", status: "cancelled" },
+      ],
+      blocks: [{ chalet_id: "a", starts_on: "2027-01-05", ends_on: "2027-01-07" }],
+      start: "2026-12-27",
+      days: 14,
+    });
+    expect(agenda.arrivals.map((move) => [move.guestName, move.date, move.nights])).toEqual([
+      ["Ana", "2026-12-27", 6],
+      ["Bia", "2026-12-29", 5],
+    ]);
+    expect(agenda.departures.map((move) => move.date)).toEqual(["2027-01-02", "2027-01-03"]);
+    expect(agenda.free[0]).toEqual({
+      chaletId: "a",
+      nights: 6,
+      ranges: [
+        { from: "2027-01-02", to: "2027-01-05" },
+        { from: "2027-01-07", to: "2027-01-10" },
+      ],
+    });
+    expect(agenda.free[1]!.ranges[0]).toEqual({ from: "2026-12-27", to: "2026-12-29" });
+    expect(agenda.free[1]!.nights).toBe(9);
   });
 });

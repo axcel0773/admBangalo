@@ -62,7 +62,7 @@ export function ReservationDetail({ detail, billing, aside, businessName, change
   return (
     // Celular: a coluna principal "se desfaz" (contents) para o saldo e os pagamentos virem logo
     // depois do resumo; no computador, duas colunas lado a lado.
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_420px]">
       <div className="contents lg:flex lg:flex-col lg:gap-6">
         {/* Resumo */}
         <Card className="order-first flex flex-col gap-4 p-4 md:p-6 lg:order-none">
