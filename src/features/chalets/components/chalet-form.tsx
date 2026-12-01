@@ -16,7 +16,15 @@ import { checkedOf, fieldError, idleFormState, valueOf, type FormState } from "@
 import { formatMoneyInput } from "@/lib/format";
 import { moneyProblem } from "@/lib/masks";
 
-import { CHALET_COLORS, DEFAULT_CHALET_COLOR, MAX_CHALET_GUESTS, shortTime, type Chalet } from "../domain";
+import {
+  CHALET_COLORS,
+  DEFAULT_CHALET_COLOR,
+  MAX_CHALET_GUESTS,
+  shortTime,
+  SITE_SUBTITLE_MAX_LENGTH,
+  type Chalet,
+} from "../domain";
+import { SiteHighlightsField } from "./site-highlights-field";
 
 interface ChaletFormProps {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
@@ -25,7 +33,9 @@ interface ChaletFormProps {
 
 export function ChaletForm({ action, chalet }: ChaletFormProps) {
   const [state, formAction] = useActionState(action, idleFormState);
-  const [maxGuests, setMaxGuests] = useState(Math.min(chalet?.max_guests ?? MAX_CHALET_GUESTS, MAX_CHALET_GUESTS));
+  const [maxGuests, setMaxGuests] = useState(
+    Math.min(chalet?.max_guests ?? MAX_CHALET_GUESTS, MAX_CHALET_GUESTS),
+  );
   const error = (name: string) => fieldError(state, name);
   const v = (name: string, saved?: string | number | null) => valueOf(state, name, saved);
 
@@ -34,7 +44,15 @@ export function ChaletForm({ action, chalet }: ChaletFormProps) {
       <FormAlert state={state} />
 
       <FormSection title="Identificação">
-        <Field label="Nome" name="name" defaultValue={v("name", chalet?.name)} placeholder="Bangalô Ipê" maxLength={60} required error={error("name")} />
+        <Field
+          label="Nome"
+          name="name"
+          defaultValue={v("name", chalet?.name)}
+          placeholder="Bangalô Ipê"
+          maxLength={60}
+          required
+          error={error("name")}
+        />
         <TextareaField
           label="Descrição (opcional)"
           name="description"
@@ -63,7 +81,9 @@ export function ChaletForm({ action, chalet }: ChaletFormProps) {
           value={maxGuests}
           onChange={setMaxGuests}
         />
-        {error("max_guests") ? <p className="text-xs font-semibold text-danger-ink">{error("max_guests")}</p> : null}
+        {error("max_guests") ? (
+          <p className="text-danger-ink text-xs font-semibold">{error("max_guests")}</p>
+        ) : null}
         <Field
           label="Diária base (R$)"
           name="base_nightly_rate"
@@ -102,6 +122,32 @@ export function ChaletForm({ action, chalet }: ChaletFormProps) {
         description="Desligue para esconder o bangalô do calendário e das novas reservas."
         defaultChecked={checkedOf(state, "active", chalet?.active ?? true)}
       />
+
+      <FormSection
+        title="No site"
+        description="Como o bangalô aparece na página de reservas que os hóspedes veem."
+      >
+        <SwitchField
+          name="show_on_site"
+          label="Mostrar no site"
+          description="Desligue para o bangalô não aparecer na página de reservas."
+          defaultChecked={checkedOf(state, "show_on_site", chalet?.show_on_site ?? true)}
+        />
+        <Field
+          label="Frase curta (opcional)"
+          name="site_subtitle"
+          defaultValue={v("site_subtitle", chalet?.site_subtitle)}
+          placeholder="Frente para o mar · Condomínio Aurora"
+          maxLength={SITE_SUBTITLE_MAX_LENGTH}
+          hint="Aparece em cima do nome do bangalô."
+          error={error("site_subtitle")}
+        />
+        <SiteHighlightsField
+          name="site_highlights"
+          defaultValue={v("site_highlights", chalet?.site_highlights?.join("\n"))}
+          error={error("site_highlights")}
+        />
+      </FormSection>
 
       <FormActions>
         <ButtonLink href={routes.chalets} variant="secondary">

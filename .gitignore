@@ -30,3 +30,9 @@ supabase/.branches/
 .DS_Store
 Thumbs.db
 npm-debug.log*
+
+# capturas e logs do Playwright MCP (conferência visual local)
+.playwright-mcp/
+
+# cookie do link de acesso gerado para os testes E2E
+e2e/.auth/

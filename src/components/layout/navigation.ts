@@ -41,6 +41,7 @@ export const routes = {
   packages: "/configuracoes/pacotes",
   newPackage: "/configuracoes/pacotes/novo",
   brokers: "/configuracoes/corretores",
+  site: "/configuracoes/site",
   newBroker: "/configuracoes/corretores/novo",
   newGuest: "/hospedes/novo",
   login: "/login",

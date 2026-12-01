@@ -10,6 +10,8 @@ export interface SecurityHeadersInput {
   development: boolean;
   /** Site servido em HTTPS (Vercel/produção): liga HSTS e upgrade-insecure-requests. */
   https: boolean;
+  /** Só a página pública (/reservar): libera o iframe do Google Maps. */
+  allowMapsFrame?: boolean;
 }
 
 export interface Header {
@@ -25,7 +27,15 @@ function originOf(url: string): string | null {
   }
 }
 
-export function contentSecurityPolicy({ supabaseUrl, development, https }: SecurityHeadersInput): string {
+/** Origens do mapa embutido na página pública. */
+export const MAPS_FRAME_ORIGINS = ["https://www.google.com", "https://maps.google.com"];
+
+export function contentSecurityPolicy({
+  supabaseUrl,
+  development,
+  https,
+  allowMapsFrame = false,
+}: SecurityHeadersInput): string {
   const supabase = originOf(supabaseUrl);
   const supabaseWs = supabase ? supabase.replace(/^http/, "ws") : null;
 
@@ -38,7 +48,7 @@ export function contentSecurityPolicy({ supabaseUrl, development, https }: Secur
     "img-src": ["'self'", "data:", "blob:", supabase],
     "font-src": ["'self'", "data:"],
     "connect-src": ["'self'", supabase, supabaseWs, development && "ws:"],
-    "frame-src": ["'none'"],
+    "frame-src": allowMapsFrame ? MAPS_FRAME_ORIGINS : ["'none'"],
     "worker-src": ["'self'", "blob:"],
     "manifest-src": ["'self'"],
     "object-src": ["'none'"],
@@ -61,11 +71,17 @@ export function securityHeaders(input: SecurityHeadersInput): Header[] {
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     // Câmera liberada para tirar foto do comprovante; o resto desligado.
-    { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()" },
+    {
+      key: "Permissions-Policy",
+      value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
+    },
     { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   ];
   if (input.https) {
-    headers.push({ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" });
+    headers.push({
+      key: "Strict-Transport-Security",
+      value: "max-age=63072000; includeSubDomains; preload",
+    });
   }
   return headers;
 }

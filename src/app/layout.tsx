@@ -3,6 +3,7 @@ import { Fraunces, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { KeyboardManager } from "@/components/layout/keyboard-manager";
+import { ServiceWorkerRegistration } from "@/components/layout/service-worker-registration";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 import "./globals.css";
@@ -11,7 +12,9 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const fraunces = Fraunces({
   subsets: ["latin"],
   variable: "--font-fraunces",
-  weight: ["500", "600"],
+  // 400 e itálico: títulos da página pública (/reservar). O app continua usando 500 e 600.
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -23,6 +26,7 @@ export const metadata: Metadata = {
   description: "Gestão de bangalôs: reservas, hóspedes, calendário e financeiro.",
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
   formatDetection: { telephone: false },
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: [
       { url: "/icons/icon.svg", type: "image/svg+xml" },
@@ -49,7 +53,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${fraunces.variable}`} suppressHydrationWarning>
+    <html
+      lang="pt-BR"
+      className={`${inter.variable} ${fraunces.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         {/* Aplica a escolha de tema antes da primeira pintura (evita piscar claro → escuro). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
@@ -57,6 +65,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         {children}
         <KeyboardManager />
+        <ServiceWorkerRegistration />
       </body>
     </html>
   );

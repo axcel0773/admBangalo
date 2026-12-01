@@ -1,8 +1,49 @@
 import { z } from "zod";
 
-import { checkbox, integer, isoDate, money, optionalText, requiredText, time } from "@/lib/validation";
+import {
+  checkbox,
+  integer,
+  isoDate,
+  money,
+  optionalText,
+  requiredText,
+  time,
+} from "@/lib/validation";
 
-import { MAX_CHALET_GUESTS } from "./domain";
+import {
+  MAX_CHALET_GUESTS,
+  SITE_HIGHLIGHT_MAX_LENGTH,
+  SITE_HIGHLIGHTS_MAX,
+  SITE_SUBTITLE_MAX_LENGTH,
+} from "./domain";
+
+/**
+ * Destaques do bangalô na página pública. O formulário envia um campo só,
+ * um destaque por linha; linhas vazias e repetidas somem.
+ */
+const siteHighlights = z
+  .string()
+  .optional()
+  .transform((value) => [
+    ...new Set(
+      (value ?? "")
+        .split(/\r?\n/)
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ])
+  .pipe(
+    z
+      .array(
+        z
+          .string()
+          .max(
+            SITE_HIGHLIGHT_MAX_LENGTH,
+            `Cada destaque tem no máximo ${SITE_HIGHLIGHT_MAX_LENGTH} letras`,
+          ),
+      )
+      .max(SITE_HIGHLIGHTS_MAX, `No máximo ${SITE_HIGHLIGHTS_MAX} destaques`),
+  );
 
 export const chaletSchema = z
   .object({
@@ -14,6 +55,10 @@ export const chaletSchema = z
     check_out_time: time,
     color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Escolha uma cor"),
     active: checkbox,
+    // No site (página pública /reservar)
+    show_on_site: checkbox,
+    site_subtitle: optionalText(SITE_SUBTITLE_MAX_LENGTH),
+    site_highlights: siteHighlights,
   })
   // Sem taxa de pessoa extra: todos os hóspedes estão inclusos na diária.
   .transform((data) => ({ ...data, base_guests: data.max_guests }));

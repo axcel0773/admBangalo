@@ -80,31 +80,31 @@ admBangalo/
 
 Bibliotecas em uso hoje: `@supabase/ssr`, Tailwind v4 (design system próprio em `components/ui`, com `class-variance-authority`), `zod`, `date-fns`, Serwist (PWA), `pdf-lib` (recibo e orçamento), `lucide-react`. O plano original citava shadcn/ui, react-hook-form, TanStack Query e Recharts; **nenhuma delas é usada**: formulários são Server Actions + `zod`, e o gráfico é SVG próprio.
 
-| Rota | Tela | Dados |
-| --- | --- | --- |
-| `/` | Painel | check-ins/outs de hoje, ocupação, a receber |
-| `/calendario` | Calendário | `reservations` por chalé |
-| `/reservas/nova` | Nova reserva | `chalet_is_available()`, hóspedes, taxas |
-| `/reservas/[id]` | Detalhe | `reservation_financials`, cobranças, pagamentos |
-| `/hospedes` | Hóspedes | busca por nome/documento, histórico |
-| `/financeiro` | Financeiro | `monthly_summary`, pendências |
-| `/configuracoes` | Ajustes | chalés, taxas, tarifas sazonais |
+| Rota             | Tela         | Dados                                           |
+| ---------------- | ------------ | ----------------------------------------------- |
+| `/`              | Painel       | check-ins/outs de hoje, ocupação, a receber     |
+| `/calendario`    | Calendário   | `reservations` por chalé                        |
+| `/reservas/nova` | Nova reserva | `chalet_is_available()`, hóspedes, taxas        |
+| `/reservas/[id]` | Detalhe      | `reservation_financials`, cobranças, pagamentos |
+| `/hospedes`      | Hóspedes     | busca por nome/documento, histórico             |
+| `/financeiro`    | Financeiro   | `monthly_summary`, pendências                   |
+| `/configuracoes` | Ajustes      | chalés, taxas, tarifas sazonais                 |
 
 ## Modelo de dados
 
-| Tabela | Guarda | Campos-chave |
-| --- | --- | --- |
-| `profiles` | proprietário (1:1 `auth.users`) | nome, telefone, chave Pix |
-| `chalets` | chalés | capacidade, hóspedes inclusos, diária base, cor |
-| `chalet_rates` | tarifas sazonais | período, diária, mínimo de noites |
-| `fees` | modelos de taxa | tipo, modo, valor, aplicar automático |
-| `guests` | cadastro de hóspedes | nome, documento, telefone, cidade |
-| `reservations` | estadias | check-in/out, adultos, crianças, diária, desconto, pacote (nome e valor), status, origem |
-| `stay_packages` | pacotes (valor fechado) | nome, noites, valor total |
-| `reservation_guests` | nomes de todos da estadia | nome, documento, criança, principal |
-| `reservation_charges` | taxas cobradas | valor unit., quantidade, leitura do medidor, total |
-| `payments` | recebimentos | sinal/parcela/saldo/estorno, método, valor, data, comprovante |
-| `payment_schedule` | parcelas previstas | descrição, valor, vencimento |
+| Tabela                | Guarda                          | Campos-chave                                                                             |
+| --------------------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
+| `profiles`            | proprietário (1:1 `auth.users`) | nome, telefone, chave Pix                                                                |
+| `chalets`             | chalés                          | capacidade, hóspedes inclusos, diária base, cor                                          |
+| `chalet_rates`        | tarifas sazonais                | período, diária, mínimo de noites                                                        |
+| `fees`                | modelos de taxa                 | tipo, modo, valor, aplicar automático                                                    |
+| `guests`              | cadastro de hóspedes            | nome, documento, telefone, cidade                                                        |
+| `reservations`        | estadias                        | check-in/out, adultos, crianças, diária, desconto, pacote (nome e valor), status, origem |
+| `stay_packages`       | pacotes (valor fechado)         | nome, noites, valor total                                                                |
+| `reservation_guests`  | nomes de todos da estadia       | nome, documento, criança, principal                                                      |
+| `reservation_charges` | taxas cobradas                  | valor unit., quantidade, leitura do medidor, total                                       |
+| `payments`            | recebimentos                    | sinal/parcela/saldo/estorno, método, valor, data, comprovante                            |
+| `payment_schedule`    | parcelas previstas              | descrição, valor, vencimento                                                             |
 
 Views (todas `security_invoker`): `reservation_financials` (total, pago, saldo, status por reserva), `monthly_summary` (previsto/recebido/pendente por mês), `occupancy_days` (dias ocupados por chalé).
 
@@ -123,7 +123,7 @@ Testado em Postgres 16: 3 noites × R$ 350, 3 hóspedes (2 inclusos), limpeza R$
 - Supabase Auth (e-mail/senha ou link mágico); trigger cria `profiles`.
 - RLS `owner_id = auth.uid()` em todas as tabelas; `owner_id` tem default, o app não envia.
 - `service_role` nunca no cliente. Comprovantes em bucket privado `receipts/<owner_id>/...` e fotos de perfil em `avatars/<owner_id>/...`.
-- PWA: `manifest.ts`, ícones 192/512 maskable, `standalone`; Serwist faz cache da casca e das últimas leituras. Gravação exige conexão na v1.
+- PWA: manifest em `app/manifest.webmanifest/route.ts` (rota comum, ligada só pelo layout raiz; a página pública desliga com `manifest: null`), ícones 192/512 maskable, `standalone`; Serwist faz cache da casca e das últimas leituras. Gravação exige conexão na v1.
 - Layout base é o celular; a partir de 768 px a barra inferior vira sidebar lateral.
 
 ## Próximas partes
@@ -136,16 +136,17 @@ Testado em Postgres 16: 3 noites × R$ 350, 3 hóspedes (2 inclusos), limpeza R$
 
 ## O que entrou depois da parte 1
 
-| Tema | Onde | Observação |
-| --- | --- | --- |
-| Orçamentos (PDF, status, sinal) | `features/quotes`, migrações `0012`, `0013`, `0015` | reservar a partir do orçamento marca como aceito |
-| Despesas e lucro | `features/expenses`, `0014` | Financeiro mostra recebido − despesas |
-| Limpeza | `features/cleaning`, `0016` | uma faxina por saída |
-| Relatórios anuais | `features/finance/reports.ts` | ocupação, diária média, origem; CSV |
-| Busca ao vivo | `features/search` | páginas + hóspedes, reservas, orçamentos |
-| Bloqueios e iCal | `features/availability`, `0006` | link público por token; importação com proteção contra SSRF |
-| Notificações push | `features/notifications`, `0017`, `docs/notificacoes.md` | cron diário; função do banco protegida por segredo, sem `service_role` |
-| Pacotes e parcelas redondas | `features/packages`, `0019`, `billing/domain/schedule.ts` (`splitPlan`) | o hóspede vê só o total do pacote; parcelas sem centavos quebrados |
-| Modo offline (leitura) | `src/app/sw.ts`, `src/lib/offline.ts` | rede primeiro; só resposta 200 direta entra no cache |
+| Tema                            | Onde                                                                           | Observação                                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Orçamentos (PDF, status, sinal) | `features/quotes`, migrações `0012`, `0013`, `0015`                            | reservar a partir do orçamento marca como aceito                                                  |
+| Despesas e lucro                | `features/expenses`, `0014`                                                    | Financeiro mostra recebido − despesas                                                             |
+| Limpeza                         | `features/cleaning`, `0016`                                                    | uma faxina por saída                                                                              |
+| Relatórios anuais               | `features/finance/reports.ts`                                                  | ocupação, diária média, origem; CSV                                                               |
+| Busca ao vivo                   | `features/search`                                                              | páginas + hóspedes, reservas, orçamentos                                                          |
+| Bloqueios e iCal                | `features/availability`, `0006`                                                | link público por token; importação com proteção contra SSRF                                       |
+| Notificações push               | `features/notifications`, `0017`, `docs/notificacoes.md`                       | cron diário; função do banco protegida por segredo, sem `service_role`                            |
+| Pacotes e parcelas redondas     | `features/packages`, `0019`, `billing/domain/schedule.ts` (`splitPlan`)        | o hóspede vê só o total do pacote; parcelas sem centavos quebrados                                |
+| Página pública de reservas      | `features/site`, `app/(site)/reservar`, `0025`, `docs/plano-pagina-publica.md` | sem login; fotos, datas livres, estimativa e pedido pelo WhatsApp; Configurações › Página do site |
+| Modo offline (leitura)          | `src/app/sw.ts`, `src/lib/offline.ts`                                          | rede primeiro; só resposta 200 direta entra no cache                                              |
 
-Rotas públicas (sem login): `/login`, `/auth/*`, `/offline`, `/ical/*` e `/api/cron/*` (esta confere `CRON_SECRET`).
+Rotas públicas (sem login): `/login`, `/auth/*`, `/offline`, `/ical/*`, `/reservar` (menos `/reservar/previa`, que pede login), `robots.txt`, `sitemap.xml` e `/api/cron/*` (esta confere `CRON_SECRET`).

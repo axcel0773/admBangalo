@@ -1,17 +1,18 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import {
+  ACCESS_COOKIE,
+  accessCookieOptions,
+  accessGate,
+  accessToken,
+  BLOCKED_HEADERS,
+  BLOCKED_HTML,
+  hasAccess,
+} from "@/lib/access-gate";
 import { env } from "@/lib/env";
+import { isOpenPath, isPublicPath } from "@/lib/public-paths";
 import type { Database } from "@/types/database";
-
-/** Rotas abertas sem login. */
-// /ical: link de calendário lido pelo Airbnb/Booking, sem login (só datas ocupadas).
-// /api/cron: chamado pelo cron da Vercel; a própria rota confere o segredo (CRON_SECRET).
-const PUBLIC_PATHS = ["/login", "/auth", "/offline", "/ical", "/api/cron"];
-
-function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
-}
 
 /**
  * Renova a sessão do Supabase a cada requisição e protege as rotas do app.
@@ -46,6 +47,15 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
 
   const { pathname } = request.nextUrl;
 
+  // Porta do app: sem login e sem o cookie do link de acesso, o app "não existe" (404),
+  // inclusive a tela de login. Só a página pública e as rotas abertas respondem.
+  const gate = accessGate();
+  const cookie = request.cookies.get(ACCESS_COOKIE)?.value;
+  const allowed = gate.key !== null && (await hasAccess(cookie, gate.key));
+  if (gate.enabled && !user && !allowed && !isOpenPath(pathname)) {
+    return new NextResponse(BLOCKED_HTML, { status: 404, headers: BLOCKED_HEADERS });
+  }
+
   if (!user && !isPublicPath(pathname)) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
@@ -58,6 +68,16 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     homeUrl.pathname = "/";
     homeUrl.search = "";
     return NextResponse.redirect(homeUrl);
+  }
+
+  // Dona logada sem o cookie (ex.: entrou antes da porta existir): grava o acesso
+  // neste aparelho, para a tela de login abrir quando a sessão vencer.
+  if (user && gate.key && !allowed) {
+    response.cookies.set(
+      ACCESS_COOKIE,
+      await accessToken(gate.key),
+      accessCookieOptions(request.nextUrl.protocol === "https:"),
+    );
   }
 
   return response;

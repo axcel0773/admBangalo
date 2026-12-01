@@ -9,6 +9,8 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
  */
 export default defineConfig({
   testDir: "./e2e",
+  // Cookie do link de acesso (porta do app): o /login só abre com ele. Ver e2e/support/access.ts.
+  globalSetup: "./e2e/support/access.ts",
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
@@ -18,6 +20,7 @@ export default defineConfig({
     locale: "pt-BR",
     timezoneId: "America/Sao_Paulo",
     trace: "retain-on-failure",
+    storageState: "e2e/.auth/acesso.json",
   },
   // Mobile first: o fluxo principal roda no celular; o desktop confere o layout largo.
   projects: [
@@ -28,7 +31,8 @@ export default defineConfig({
     ? undefined
     : {
         command: `npm run start -- --port ${PORT}`,
-        url: `${baseURL}/login`,
+        // /login responde 404 sem o link de acesso; robots.txt sempre responde.
+        url: `${baseURL}/robots.txt`,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
       },

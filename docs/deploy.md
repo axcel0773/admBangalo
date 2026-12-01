@@ -2,11 +2,11 @@
 
 ## Ambientes
 
-| Ambiente | App | Banco |
-| --- | --- | --- |
-| Desenvolvimento | `npm run dev` no seu PC | projeto Supabase de desenvolvimento (o atual) |
-| Preview (cada PR) | Vercel cria uma URL por PR | o mesmo projeto de desenvolvimento |
-| Produção | Vercel, branch `main` | **projeto Supabase separado**, só com dados reais |
+| Ambiente          | App                        | Banco                                             |
+| ----------------- | -------------------------- | ------------------------------------------------- |
+| Desenvolvimento   | `npm run dev` no seu PC    | projeto Supabase de desenvolvimento (o atual)     |
+| Preview (cada PR) | Vercel cria uma URL por PR | o mesmo projeto de desenvolvimento                |
+| Produção          | Vercel, branch `main`      | **projeto Supabase separado**, só com dados reais |
 
 ## 1. Supabase de produção
 
@@ -33,13 +33,16 @@
    - Production: as do projeto de **produção**;
    - Preview e Development: as do projeto de **desenvolvimento**.
 
-   | Variável | Valor |
-   | --- | --- |
-   | `NEXT_PUBLIC_SUPABASE_URL` | `https://<ref>.supabase.co` |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | chave **publishable/anon** |
-   | `NEXT_PUBLIC_SITE_URL` | `https://SEU-DOMINIO` (em produção) |
+   | Variável                        | Valor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+   | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+   | `NEXT_PUBLIC_SUPABASE_URL`      | `https://<ref>.supabase.co`                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | chave **publishable/anon**                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+   | `NEXT_PUBLIC_SITE_URL`          | `https://SEU-DOMINIO` (em produção)                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+   | `SITE_SLUG`                     | `bangalos-da-cleide` (qual página pública o `/reservar` mostra; sem ela, `/reservar` dá 404). Só no servidor, sem `NEXT_PUBLIC_`.                                                                                                                                                                                                                                                                                                                                                          |
+   | `LOGIN_ACCESS_KEY`              | chave longa e aleatória (48 caracteres hexadecimais, ex.: `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`). Liga a **porta do app**: sem login, só abre a tela de login quem usou o link `https://<site>/acesso/<chave>` naquele aparelho; para o resto do mundo o app responde 404. Mínimo de 24 caracteres. Só no servidor, sem `NEXT_PUBLIC_`. Trocar a chave invalida os acessos dos aparelhos (quem está logado continua logado e ganha o acesso de novo). |
 
    Não cadastre a chave secreta / `service_role` na Vercel.
+
 4. **Settings → Git:** a produção sai da `main`, e cada PR ganha uma URL de preview.
 5. **Domínio:** em **Settings → Domains**, adicione o domínio e crie o registro DNS que a Vercel indicar. O HTTPS é automático. Depois atualize a Site URL no Supabase.
 
@@ -60,12 +63,12 @@
 
 ## 5. Testes
 
-| Comando | O que roda | Precisa de |
-| --- | --- | --- |
-| `npm test` | domínio + componentes (Vitest) | nada |
-| `npm run test:coverage` | idem, com a meta de 90% no domínio | nada |
-| `npm run test:db` | pgTAP: RLS e regras do banco | Docker + `npx supabase start` |
-| `npm run test:e2e` | Playwright: fumaça + fluxo principal no celular | build + Supabase local |
+| Comando                 | O que roda                                      | Precisa de                    |
+| ----------------------- | ----------------------------------------------- | ----------------------------- |
+| `npm test`              | domínio + componentes (Vitest)                  | nada                          |
+| `npm run test:coverage` | idem, com a meta de 90% no domínio              | nada                          |
+| `npm run test:db`       | pgTAP: RLS e regras do banco                    | Docker + `npx supabase start` |
+| `npm run test:e2e`      | Playwright: fumaça + fluxo principal no celular | build + Supabase local        |
 
 Testes E2E no seu PC (com Docker Desktop aberto):
 
@@ -76,6 +79,8 @@ npx supabase status                      # mostra API URL, anon key e service_ro
 #   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
 #   NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
 #   SUPABASE_SERVICE_ROLE_KEY=<service_role key>   ← só do Supabase LOCAL
+#   SITE_SLUG=pagina-e2e                        ← página pública usada pelo e2e/pagina-publica.spec.ts
+#   LOGIN_ACCESS_KEY=<chave de 24+ caracteres>  ← porta do app; o e2e/porta-do-app.spec.ts testa com ela
 npx dotenv -e .env.test.local -- npm run build
 npx dotenv -e .env.test.local -- npm run test:e2e
 npx supabase stop
