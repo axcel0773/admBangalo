@@ -4,7 +4,7 @@ import { createContext, use, useState, type ReactNode } from "react";
 
 import { formatShortDate, type IsoDate } from "@/lib/dates";
 
-import { busyNights, nextSelection } from "../domain/availability";
+import { busyNights, nextSelection, type SelectionWarning } from "../domain/availability";
 import { bookingSearch, clampGuests, type BookingState } from "../domain/booking";
 import { MONTHS_AHEAD, monthsAhead } from "../domain/calendar";
 import { estimateStay, fromPrice, type StayEstimate } from "../domain/estimate";
@@ -22,6 +22,10 @@ export interface BookingData {
   fees: SiteFee[];
   packages: SitePackage[];
   whatsappPhone: string | null;
+  /** Estadia mínima geral, em noites. */
+  minNights: number;
+  /** "a combinar": linha "Energia" na estimativa. */
+  energyNote: string | null;
   today: IsoDate;
 }
 
@@ -32,6 +36,8 @@ interface BookingContextValue {
   busy: Set<IsoDate>;
   months: IsoDate[];
   estimate: StayEstimate | null;
+  /** Aviso do último clique no calendário (saída abaixo do mínimo); some no clique seguinte. */
+  warning: SelectionWarning;
   /** "a partir de" do bangalô escolhido. */
   fromPrice: number;
   message: string;
@@ -74,6 +80,7 @@ export function BookingProvider({
   children: ReactNode;
 }) {
   const [state, setState] = useState<BookingState>(initial);
+  const [warning, setWarning] = useState<SelectionWarning>(null);
   const chalet = data.chalets.find((item) => item.id === state.chaletId) ?? data.chalets[0]!;
   const busy = busyNights(data.busy, chalet.id);
   const months = monthsAhead(data.today, MONTHS_AHEAD);
@@ -87,6 +94,7 @@ export function BookingProvider({
           guests: state.guests,
           fees: data.fees,
           packages: data.packages,
+          minNights: data.minNights,
         })
       : null;
 
@@ -100,6 +108,7 @@ export function BookingProvider({
 
   function update(next: BookingState) {
     setState(next);
+    setWarning(null);
     // Link compartilhável com a mesma seleção (sem nova entrada no histórico).
     window.history.replaceState(
       window.history.state,
@@ -115,6 +124,7 @@ export function BookingProvider({
     busy,
     months,
     estimate,
+    warning,
     fromPrice: fromPrice(chalet, data.today),
     message,
     whatsappHref: data.whatsappPhone ? whatsappUrl(data.whatsappPhone, message) : null,
@@ -131,7 +141,9 @@ export function BookingProvider({
       });
     },
     pickDay(day) {
-      const selection = nextSelection(state, day, busy, data.today);
+      const result = nextSelection(state, day, busy, data.today, data.minNights);
+      const { selection } = result;
+      setWarning(result.warning);
       if (selection.checkIn === state.checkIn && selection.checkOut === state.checkOut) return;
       update({ ...state, ...selection });
     },

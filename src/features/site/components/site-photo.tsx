@@ -13,6 +13,8 @@ interface SitePhotoProps {
   sizes: string;
   priority?: boolean;
   className?: string;
+  /** Classes extras da imagem (ex.: object-position). */
+  imageClassName?: string;
   labelClassName?: string;
 }
 
@@ -28,6 +30,7 @@ export function SitePhoto({
   sizes,
   priority = false,
   className,
+  imageClassName,
   labelClassName,
 }: SitePhotoProps) {
   const tag = label === undefined ? photo?.caption : label;
@@ -42,7 +45,7 @@ export function SitePhoto({
           sizes={sizes}
           priority={priority}
           unoptimized
-          className="object-cover"
+          className={cn("object-cover", imageClassName)}
         />
       ) : (
         <span className="font-display text-site-muted absolute inset-0 flex items-center justify-center p-4 text-center text-[22px]">

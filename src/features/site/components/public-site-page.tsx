@@ -9,11 +9,15 @@ import { ChaletShowcase } from "./chalet-showcase";
 import { FinalCta } from "./final-cta";
 import { HowToBook } from "./how-to-book";
 import { MobileBookingBar } from "./mobile-booking-bar";
+import { SiteAmenities } from "./site-amenities";
+import { SiteFaq } from "./site-faq";
 import { SiteFooter } from "./site-footer";
 import { SiteGallery } from "./site-gallery";
-import { SiteHeader } from "./site-header";
+import { navLinks, SiteHeader } from "./site-header";
 import { SiteHero } from "./site-hero";
 import { SiteHighlights } from "./site-highlights";
+import { SiteHost } from "./site-host";
+import { SiteInstagram } from "./site-instagram";
 import { SiteLocation } from "./site-location";
 
 /**
@@ -32,21 +36,38 @@ export function PublicSitePage({
     ? whatsappUrl(site.whatsappPhone, generalMessage(site.businessName))
     : null;
 
-  const header = <SiteHeader businessName={site.businessName} />;
+  const hasAmenities = site.amenities.length > 0 || site.houseRules.length > 0;
+  const header = (
+    <SiteHeader
+      businessName={site.businessName}
+      links={navLinks({ amenities: hasAmenities, faqs: site.faqs.length > 0 })}
+    />
+  );
+  const amenities = <SiteAmenities amenities={site.amenities} houseRules={site.houseRules} />;
   const hero = (
     <SiteHero hero={site.hero} maxGuests={maxGuestsOf(site.chalets)} whatsappHref={generalHref} />
   );
-  const after = (
+  const hostAndFaq = (
     <>
-      <HowToBook />
+      {site.host ? <SiteHost host={site.host} whatsappHref={generalHref} /> : null}
+      <SiteFaq faqs={site.faqs} hostName={site.host?.name ?? null} whatsappHref={generalHref} />
+    </>
+  );
+  const end = (
+    <>
       <SiteLocation
         businessName={site.businessName}
         addressLine={site.addressLine}
         mapsQuery={site.mapsQuery}
         chalets={site.chalets}
       />
+      <SiteInstagram instagramUrl={site.instagramUrl} photos={site.instagramPhotos} />
       <FinalCta whatsappHref={generalHref} />
-      <SiteFooter businessName={site.businessName} addressLine={site.addressLine} />
+      <SiteFooter
+        businessName={site.businessName}
+        addressLine={site.addressLine}
+        instagramUrl={site.instagramUrl}
+      />
     </>
   );
 
@@ -57,7 +78,9 @@ export function PublicSitePage({
         {header}
         <main>
           {hero}
-          {after}
+          {amenities}
+          {hostAndFaq}
+          {end}
         </main>
       </>
     );
@@ -74,6 +97,8 @@ export function PublicSitePage({
           fees: site.fees,
           packages: site.packages,
           whatsappPhone: site.whatsappPhone,
+          minNights: site.minNights,
+          energyNote: site.energyNote,
           today,
         }}
       >
@@ -81,10 +106,13 @@ export function PublicSitePage({
           {hero}
           <BookingBar />
           <SiteHighlights chalets={site.chalets} />
-          <ChaletShowcase chalets={site.chalets} today={today} />
+          <ChaletShowcase chalets={site.chalets} today={today} photos={site.photos} />
           <SiteGallery photos={site.gallery} chalets={site.chalets} />
+          {amenities}
           <BookingPlanner />
-          {after}
+          <HowToBook />
+          {hostAndFaq}
+          {end}
         </main>
         <MobileBookingBar />
       </BookingProvider>

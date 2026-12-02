@@ -7,8 +7,8 @@ import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { fetchBusyRanges, fetchPublicSite, publicPhotoUrl } from "../data/site.repository";
-import type { BusyRange, SiteChalet, SiteData, SitePhoto } from "../domain/types";
-import { publicSiteSchema } from "../schemas";
+import type { BusyRange, SiteChalet, SiteData, SiteHost, SitePhoto } from "../domain/types";
+import { MAX_INSTAGRAM_PHOTOS, publicSiteSchema } from "../schemas";
 
 /** Quantos dias à frente o calendário mostra (12 meses + folga). */
 const BUSY_WINDOW_DAYS = 400;
@@ -60,15 +60,45 @@ const loadPublicSite = cache(async (slug: string, preview: boolean): Promise<Pub
     // Bangalô com fotos aparece primeiro (e vira o escolhido no planejador); sort é estável.
     .sort((a, b) => Number(b.photos.length > 0) - Number(a.photos.length > 0));
 
+  // A anfitriã só aparece com nome e história. Sem foto, a seção mostra um bloco de cor.
+  const host: SiteHost | null =
+    row.hostName && row.hostStory
+      ? {
+          name: row.hostName,
+          story: row.hostStory,
+          quote: row.hostQuote,
+          photo: row.hostPhotoPath
+            ? {
+                url: publicPhotoUrl(db, row.hostPhotoPath),
+                chaletId: null,
+                caption: null,
+                alt: `${row.hostName}, a anfitriã`,
+                isHero: false,
+                inGallery: false,
+                inInstagram: false,
+              }
+            : null,
+        }
+      : null;
+
   return {
     site: {
       businessName: row.businessName,
       whatsappPhone: row.whatsappPhone,
       addressLine: row.addressLine,
       mapsQuery: row.mapsQuery,
+      minNights: row.minNights,
+      energyNote: row.energyNote,
+      instagramUrl: row.instagramUrl,
+      host,
+      amenities: row.amenities,
+      houseRules: row.houseRules,
+      faqs: row.faqs,
       chalets,
+      photos,
       hero,
       gallery: photos.filter((photo) => photo.inGallery),
+      instagramPhotos: photos.filter((photo) => photo.inInstagram).slice(0, MAX_INSTAGRAM_PHOTOS),
       packages: row.packages,
       fees: row.fees,
     },

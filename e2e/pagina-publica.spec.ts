@@ -3,6 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { createTestOwner, hasLocalSupabase, type TestOwner } from "./support/owner";
 import {
   addDays,
+  E2E_ENERGY_NOTE,
+  E2E_FAQS,
+  E2E_INSTAGRAM,
   E2E_SITE_SLUG,
   SECRET_GUEST,
   seedPublicSite,
@@ -63,14 +66,14 @@ test.describe("página pública de reservas", () => {
   test("nada na página leva ao app: links, instalação e service worker", async ({ page }) => {
     await page.goto("/reservar");
 
-    // Só âncoras da própria página, WhatsApp e Google Maps.
+    // Só âncoras da própria página, WhatsApp, Google Maps e o perfil do Instagram.
     const hrefs = await page
       .locator("a[href]")
       .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
     expect(hrefs.length).toBeGreaterThan(0);
     for (const href of hrefs) {
       expect(href, `link inesperado: ${href}`).toMatch(
-        /^(#[\w-]+|https:\/\/wa\.me\/55\d+\?text=|https:\/\/www\.google\.com\/maps)/,
+        /^(#[\w-]+|https:\/\/wa\.me\/55\d+\?text=|https:\/\/www\.google\.com\/maps|https:\/\/www\.instagram\.com\/)/,
       );
     }
 
@@ -81,6 +84,129 @@ test.describe("página pública de reservas", () => {
       "serviceWorker" in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0,
     );
     expect(workers).toBe(0);
+  });
+
+  test("mostra comodidades, regras, anfitriã, perguntas e Instagram com os textos do banco", async ({
+    page,
+  }) => {
+    await page.goto("/reservar");
+
+    await expect(page.getByRole("heading", { name: "Tudo pronto para você chegar" })).toBeVisible();
+    const amenities = page.locator("#comodidades");
+    await expect(amenities).toContainText("Wi-Fi E2E");
+    await expect(amenities).toContainText("Churrasqueira E2E");
+    // Ícone que não existe cai em "outro", sem derrubar o item.
+    await expect(amenities).toContainText("Item sem ícone E2E");
+    await expect(amenities.getByRole("heading", { name: "Regras da casa" })).toBeVisible();
+    await expect(amenities.getByText("Pets E2E")).toBeVisible();
+    await expect(amenities).toContainText("Os detalhes vão no contrato da reserva.");
+
+    const host = page.locator("#anfitria");
+    await expect(host.getByRole("heading", { name: "Um sonho antigo em Guaratiba" })).toBeVisible();
+    await expect(host).toContainText("Primeiro parágrafo da história E2E.");
+    await expect(host).toContainText("Segundo parágrafo da história E2E.");
+    await expect(host.locator("blockquote")).toContainText("Frase de destaque E2E.");
+    await expect(host.locator("blockquote cite")).toContainText("Helena");
+    await expect(host.getByRole("link", { name: "Falar com a Helena" })).toBeVisible();
+
+    await expect(page.getByRole("heading", { name: "Perguntas frequentes" })).toBeVisible();
+
+    const instagram = page.locator("#instagram");
+    await expect(instagram.getByRole("heading", { name: "Viva antes de chegar" })).toBeVisible();
+    const profile = instagram.getByRole("link", { name: "@bangalo.e2e" });
+    await expect(profile).toHaveAttribute("href", E2E_INSTAGRAM);
+    await expect(instagram.getByRole("link", { name: /^Ver no Instagram:/ })).toHaveCount(1);
+
+    // O menu leva às seções novas.
+    await page.getByRole("button", { name: "Abrir menu" }).click();
+    await expect(page.getByRole("link", { name: "Comodidades" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Perguntas" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Como reservar" })).toHaveCount(0);
+  });
+
+  test("a primeira pergunta abre por padrão e clicar em outra abre a resposta", async ({
+    page,
+  }) => {
+    await page.goto("/reservar");
+    const [first, second] = E2E_FAQS;
+    const faqs = page.locator("#perguntas details");
+    await expect(faqs).toHaveCount(E2E_FAQS.length);
+
+    await expect(faqs.nth(0)).toHaveJSProperty("open", true);
+    await expect(page.getByText(first.answer)).toBeVisible();
+    await expect(faqs.nth(1)).toHaveJSProperty("open", false);
+    await expect(page.getByText(second.answer)).toBeHidden();
+
+    await page.getByText(second.question).click();
+    await expect(faqs.nth(1)).toHaveJSProperty("open", true);
+    await expect(page.getByText(second.answer)).toBeVisible();
+  });
+
+  test("os dados estruturados incluem o FAQPage e o Instagram", async ({ page }) => {
+    await page.goto("/reservar");
+    const blocks = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((scripts) => scripts.map((script) => JSON.parse(script.textContent ?? "{}")));
+
+    const faq = blocks.find((block) => block["@type"] === "FAQPage");
+    expect(faq.mainEntity.map((item: { name: string }) => item.name)).toEqual(
+      E2E_FAQS.map((item) => item.question),
+    );
+    const lodging = blocks.find((block) => block["@type"] === "LodgingBusiness");
+    expect(lodging.sameAs).toEqual([E2E_INSTAGRAM]);
+    expect(JSON.stringify(blocks)).not.toMatch(/99986|5573999/);
+  });
+
+  test("a galeria em tela cheia abre, avança com a seta e o Esc devolve o foco ao botão", async ({
+    page,
+  }) => {
+    await page.goto(`/reservar?bangalo=${site.soraId}`);
+    const open = page.getByRole("button", { name: `Ver as ${site.soraGalleryPhotos} fotos` });
+    await expect(open).toBeVisible();
+    // Só o bangalô com mais de uma foto ganha o botão.
+    await expect(page.getByRole("button", { name: /^Ver as \d+ fotos$/ })).toHaveCount(1);
+
+    await open.click();
+    const dialog = page.getByRole("dialog", { name: /Fotos: Bangalô Sora/ });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(`1 / ${site.soraGalleryPhotos}`);
+
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog).toContainText(`2 / ${site.soraGalleryPhotos}`);
+    await page.keyboard.press("ArrowLeft");
+    await expect(dialog).toContainText(`1 / ${site.soraGalleryPhotos}`);
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(open).toBeFocused();
+  });
+
+  test("as setas só trocam de foto com a galeria aberta", async ({ page }) => {
+    await page.goto(`/reservar?bangalo=${site.soraId}`);
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("estadia mínima: uma noite não é aceita, duas mostram a estimativa e a energia", async ({
+    page,
+  }) => {
+    const checkIn = addDays(site.busy.checkOut, 2);
+    await page.goto(`/reservar?bangalo=${site.soraId}&entrada=${checkIn}`);
+    const summary = page.getByLabel("Resumo da estadia");
+
+    await clickDay(page, addDays(checkIn, 1));
+    await expect(summary).toContainText("A estadia mínima é de 2 noites");
+    await expect(page).not.toHaveURL(/saida=/);
+    await expect(page).toHaveURL(new RegExp(`entrada=${checkIn}`));
+
+    await clickDay(page, addDays(checkIn, 2));
+    await expect(page).toHaveURL(new RegExp(`saida=${addDays(checkIn, 2)}`));
+    await expect(summary).not.toContainText("A estadia mínima");
+    // 2 noites × R$ 550 + Taxa de limpeza R$ 250; a energia fica fora do total.
+    await expect(summary).toContainText("Taxa de limpeza");
+    await expect(summary).toContainText("R$ 1.350");
+    await expect(summary).toContainText("Energia");
+    await expect(summary).toContainText(E2E_ENERGY_NOTE);
   });
 
   test("buscadores só veem a página pública", async ({ request }) => {

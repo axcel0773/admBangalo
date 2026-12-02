@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import type { SiteData } from "./domain/types";
 import { priceRange } from "./domain/labels";
+import { instagramHandle } from "./domain/instagram";
 
 /** Textos de busca e compartilhamento da página pública. */
 export const SITE_TITLE_SUFFIX = "bangalôs de praia em Guaratiba, Prado (BA)";
@@ -35,6 +36,21 @@ export function lodgingJsonLd(site: SiteData, url: string): Record<string, unkno
       addressCountry: "BR",
     },
     ...(priceRange(prices) ? { priceRange: priceRange(prices) } : {}),
+    ...(instagramHandle(site.instagramUrl) ? { sameAs: [site.instagramUrl] } : {}),
+  };
+}
+
+/** JSON-LD FAQPage: as perguntas frequentes que aparecem na página. Null quando não há nenhuma. */
+export function faqJsonLd(site: SiteData): Record<string, unknown> | null {
+  if (site.faqs.length === 0) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: site.faqs.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: { "@type": "Answer", text: faq.answer },
+    })),
   };
 }
 

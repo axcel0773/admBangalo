@@ -1,9 +1,17 @@
 import { z } from "zod";
 
 import { parseDateRange, type SeasonRate } from "@/features/reservations/domain";
-import { checkbox, optionalText, requiredText } from "@/lib/validation";
+import { checkbox, integer, optionalText, requiredText } from "@/lib/validation";
 
+import { AMENITY_ICON_KEYS, isAmenityIconKey } from "./domain/amenity-icons";
+import { isInstagramUrl, normalizeInstagram } from "./domain/instagram";
 import type { SiteChalet, SiteFee, SitePackage } from "./domain/types";
+
+/** Limites da página: o que passa disso não aparece (a tela da dona avisa). */
+export const MAX_INSTAGRAM_PHOTOS = 6;
+export const MAX_FAQS = 13;
+export const MAX_AMENITIES = 12;
+export const MAX_HOUSE_RULES = 10;
 
 // ---------------------------------------------------------------------------
 // JSON da função public_site → dados da página.
@@ -90,6 +98,7 @@ const photoSchema = z
     alt: z.string().trim().min(1),
     is_hero: z.boolean().catch(false),
     in_gallery: z.boolean().catch(false),
+    in_instagram: z.boolean().catch(false),
   })
   .transform((row) => ({
     path: row.path,
@@ -98,7 +107,30 @@ const photoSchema = z
     alt: row.alt,
     isHero: row.is_hero,
     inGallery: row.in_gallery,
+    inInstagram: row.in_instagram,
   }));
+
+const amenitySchema = z
+  .object({
+    // Ícone desconhecido (de uma versão futura) cai em "outro", sem derrubar a comodidade.
+    icon: z
+      .string()
+      .catch("outro")
+      .transform((key) => (isAmenityIconKey(key) ? key : "outro")),
+    title: z.string().trim().min(1),
+    text: z.string().trim().catch(""),
+  })
+  .transform((row) => ({ icon: row.icon, title: row.title, text: row.text }));
+
+const houseRuleSchema = z.object({
+  label: z.string().trim().min(1),
+  text: z.string().trim().min(1),
+});
+
+const faqSchema = z.object({
+  question: z.string().trim().min(1),
+  answer: z.string().trim().min(1),
+});
 
 const packageSchema = z.object({
   name: z.string().trim().min(1),
@@ -128,21 +160,58 @@ export const publicSiteSchema = z
     whatsapp_phone: z.string().regex(WHATSAPP).nullable().catch(null),
     address_line: nullableText,
     maps_query: nullableText,
+    min_nights: z.number().int().min(1).max(30).catch(2),
+    energy_note: nullableText,
+    instagram_url: z
+      .string()
+      .refine(isInstagramUrl)
+      .nullable()
+      .optional()
+      .catch(null)
+      .transform((value) => value ?? null),
+    host_name: nullableText,
+    host_story: nullableText,
+    host_quote: nullableText,
+    host_photo_path: nullableText,
+    amenities: listOf(amenitySchema),
+    house_rules: listOf(houseRuleSchema),
     chalets: listOf(chaletSchema),
     photos: listOf(photoSchema),
     packages: listOf(packageSchema),
     fees: listOf(feeSchema),
+    faqs: listOf(faqSchema),
   })
   .transform((row) => ({
     businessName: row.business_name,
     whatsappPhone: row.whatsapp_phone,
     addressLine: row.address_line,
     mapsQuery: row.maps_query,
+    minNights: row.min_nights,
+    energyNote: row.energy_note,
+    instagramUrl: row.instagram_url,
+    hostName: row.host_name,
+    hostStory: row.host_story,
+    hostQuote: row.host_quote,
+    hostPhotoPath: row.host_photo_path,
+    amenities: row.amenities.slice(0, MAX_AMENITIES),
+    houseRules: row.house_rules.slice(0, MAX_HOUSE_RULES),
     chalets: row.chalets,
     photos: row.photos,
     packages: row.packages,
     fees: row.fees,
+    // As excedentes são ignoradas: a página mostra no máximo 13 perguntas.
+    faqs: row.faqs.slice(0, MAX_FAQS),
   }));
+
+/** Lê o JSON de comodidades guardado em site_settings (tela da dona), descartando o inválido. */
+export function parseAmenities(value: unknown) {
+  return listOf(amenitySchema).parse(value);
+}
+
+/** Idem, para as regras da casa. */
+export function parseHouseRules(value: unknown) {
+  return listOf(houseRuleSchema).parse(value);
+}
 
 export type PublicSiteRow = z.output<typeof publicSiteSchema>;
 export type PublicSitePhotoRow = PublicSiteRow["photos"][number];
@@ -208,6 +277,93 @@ export const sitePhotoFormSchema = z.object({
       message: "Bangalô inválido",
     }),
   in_gallery: checkbox,
+  in_instagram: checkbox,
 });
 
 export type SitePhotoInput = z.output<typeof sitePhotoFormSchema>;
+
+// ---------------------------------------------------------------------------
+// Formulários das seções novas (comodidades, regras, perguntas, anfitriã, extras).
+// As listas (comodidades e regras) viajam como JSON num campo escondido do formulário.
+// ---------------------------------------------------------------------------
+
+/** Texto JSON do formulário → lista validada. JSON quebrado vira um erro de campo. */
+function jsonList<T extends z.ZodType>(schema: T) {
+  return z
+    .string()
+    .transform((text, ctx) => {
+      try {
+        return JSON.parse(text) as unknown;
+      } catch {
+        ctx.addIssue({ code: "custom", message: "Lista inválida. Recarregue a página." });
+        return z.NEVER;
+      }
+    })
+    .pipe(schema);
+}
+
+const amenityFormItem = z.object({
+  icon: z.enum(AMENITY_ICON_KEYS, { error: "Escolha um ícone" }),
+  title: requiredText("Título", 40).refine((value) => value.length >= 2, {
+    message: "O título precisa de pelo menos 2 letras",
+  }),
+  text: z.string().trim().max(120, "No máximo 120 caracteres").default(""),
+});
+
+export const amenitiesFormSchema = z.object({
+  items: jsonList(
+    z.array(amenityFormItem).max(MAX_AMENITIES, `No máximo ${MAX_AMENITIES} comodidades`),
+  ),
+});
+
+const houseRuleFormItem = z.object({
+  label: requiredText("Rótulo", 40),
+  text: requiredText("Texto", 200),
+});
+
+export const houseRulesFormSchema = z.object({
+  items: jsonList(
+    z.array(houseRuleFormItem).max(MAX_HOUSE_RULES, `No máximo ${MAX_HOUSE_RULES} regras`),
+  ),
+});
+
+export const faqFormSchema = z.object({
+  question: requiredText("Pergunta", 120).refine((value) => value.length >= 3, {
+    message: "A pergunta precisa de pelo menos 3 letras",
+  }),
+  answer: requiredText("Resposta", 600),
+});
+
+export type FaqInput = z.output<typeof faqFormSchema>;
+
+export const hostFormSchema = z
+  .object({
+    host_name: optionalText(40),
+    // O navegador manda a quebra de linha do textarea como CRLF; o banco guarda só LF.
+    host_story: optionalText(1500).transform((value) => value?.replace(/\r\n?/g, "\n") ?? null),
+    host_quote: optionalText(240),
+  })
+  .refine((value) => !value.host_story || value.host_name, {
+    path: ["host_name"],
+    message: "Informe o nome para mostrar a história",
+  });
+
+export type HostInput = z.output<typeof hostFormSchema>;
+
+export const siteExtrasFormSchema = z.object({
+  min_nights: integer("Estadia mínima", 1, 30),
+  energy_note: optionalText(40),
+  instagram_url: z
+    .string()
+    .optional()
+    .transform((value, ctx) => {
+      const normalized = normalizeInstagram(value ?? "");
+      if (normalized === undefined) {
+        ctx.addIssue({ code: "custom", message: "Use o link do perfil ou @usuario" });
+        return z.NEVER;
+      }
+      return normalized;
+    }),
+});
+
+export type SiteExtrasInput = z.output<typeof siteExtrasFormSchema>;

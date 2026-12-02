@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Galeria do Bangalô Sora — celular</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#141c1f}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #141c1f; color: #f4ede1; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; padding: 14px 0 20px; gap: 12px" role="dialog" aria-label="Fotos do Bangalô Sora">
+  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 16px">
+    <div style="display: flex; flex-direction: column"><span style="font-family: Fraunces, Georgia, serif; font-size: 20px">Bangalô Sora</span><span style="font-size: 13px; color: #b9c2c0">{{counter}}</span></div>
+    <a href="Mobile.dc.html" aria-label="Fechar galeria" style="width: 46px; height: 46px; border-radius: 999px; border: 1px solid #4b5b5f; color: #f4ede1; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+  </div>
+  <div style="flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center">
+    <img src="{{src}}" alt="{{alt}}" style="width: 100%; height: 100%; object-fit: contain; display: block">
+    <button type="button" onClick="{{prev}}" aria-label="Foto anterior" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 999px; border: 0; background: rgb(20 28 31 / 0.6); color: #f4ede1; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+    <button type="button" onClick="{{next}}" aria-label="Próxima foto" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 999px; border: 0; background: rgb(20 28 31 / 0.6); color: #f4ede1; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+  </div>
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 16px">
+    <span style="font-size: 16px">{{cap}}</span>
+    <span style="font-size: 12px; color: #b9c2c0">Deslize para o lado ou use as setas</span>
+  </div>
+  <div style="display: flex; gap: 8px; overflow-x: auto; padding: 0 16px">
+    <sc-for list="{{thumbs}}" as="t" hint-placeholder-count="9">
+      <button type="button" onClick="{{t.pick}}" aria-label="{{t.label}}" style="{{t.style}}"><img src="{{t.src}}" alt="" style="width: 56px; height: 56px; object-fit: cover; display: block"></button>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { i: 0 }; }
+  renderVals() {
+    const PH = [{"src": "/_blob/1f02f32cea2972d73633a97b5bad07e7", "cap": "Vista do jardim para o mar", "alt": "Jardim com coqueiros, a lagoa e a praia ao fundo"}, {"src": "/_blob/ad4a5f98a8af94e7ead40b3bd775d0c0", "cap": "Piscina do Condomínio Aurora", "alt": "Piscina cercada de coqueiros, com a praia ao fundo"}, {"src": "/_blob/3e242d0da9180a3c432edc0370b2ca25", "cap": "Quarto", "alt": "Quarto com cama de casal, cama de solteiro e luminárias de macramê"}, {"src": "/_blob/e3caa0c347d2a0e98596a145fb1d8a67", "cap": "Sala", "alt": "Luminárias de bambu sobre o painel de madeira"}, {"src": "/_blob/5142ad6ef122a9924e80a040f9c062b8", "cap": "Sala de jantar", "alt": "Mesa de jantar em mármore com painel ripado de madeira"}, {"src": "/_blob/e62dd77017a8b02702a8c601ae27e5e3", "cap": "Cozinha", "alt": "Cozinha com bancada de mármore, cooktop e geladeira"}, {"src": "/_blob/c32d158cf18b4bd2ac54a3f75708c0f9", "cap": "Banheiro", "alt": "Banheiro com parede de pedra e box de vidro"}, {"src": "/_blob/53fdb8a220f8b22e62a235a5d2446119", "cap": "Banheiro", "alt": "Banheiro com espelho grande e luminárias de bambu"}, {"src": "/_blob/3d85504e5b3c2398881696248ab78c84", "cap": "Piscina do condomínio", "alt": "Piscina do condomínio com casas e coqueiros"}];
+    const i = this.state.i, n = PH.length;
+    const go = (k) => this.setState({ i: (k + n) % n });
+    return {
+      src: PH[i].src, alt: PH[i].alt, cap: PH[i].cap,
+      counter: (i + 1) + ' / ' + n,
+      prev: () => go(i - 1), next: () => go(i + 1),
+      thumbs: PH.map((p, k) => ({ src: p.src, alt: p.cap, pick: () => go(k), label: 'Ver foto ' + (k + 1) + ': ' + p.cap,
+        style: 'flex: none; padding: 0; border-radius: 12px; overflow: hidden; background: transparent; ' + (k === i ? 'border: 2px solid #f0a47c; opacity: 1' : 'border: 2px solid transparent; opacity: 0.55') }))
+    };
+  }
+}
+</script>
+</body>
+</html>

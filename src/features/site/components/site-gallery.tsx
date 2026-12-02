@@ -2,6 +2,7 @@ import { cn } from "@/lib/cn";
 
 import type { SiteChalet, SitePhoto as SitePhotoData } from "../domain/types";
 import { shortChaletName } from "../domain/whatsapp";
+import { LightboxTrigger } from "./photo-lightbox";
 import { SitePhoto } from "./site-photo";
 import { Eyebrow, SectionTitle, SiteContainer } from "./site-ui";
 
@@ -34,6 +35,9 @@ export function SiteGallery({
 }) {
   if (photos.length === 0) return null;
   const shown = photos.slice(0, GALLERY_LIMIT);
+  const title = galleryTitle(shown, chalets);
+  // Tocar numa foto do mosaico abre a galeria em tela cheia com TODAS as fotos da galeria.
+  const lightbox = photos.map(({ url, alt, caption }) => ({ url, alt, caption }));
 
   return (
     <section id="fotos" aria-labelledby="titulo-galeria" className="pt-14 lg:pt-[88px]">
@@ -41,7 +45,7 @@ export function SiteGallery({
         <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-6">
           <div className="flex flex-col gap-1.5 lg:gap-2.5">
             <Eyebrow>Galeria</Eyebrow>
-            <SectionTitle id="titulo-galeria">{galleryTitle(shown, chalets)}</SectionTitle>
+            <SectionTitle id="titulo-galeria">{title}</SectionTitle>
           </div>
           <p className="text-site-ink-soft m-0 max-w-[420px] text-[15px] lg:text-[17px]">
             Madeira, bambu e mármore, com luz quente à noite. E a piscina do condomínio a poucos
@@ -50,16 +54,27 @@ export function SiteGallery({
         </div>
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:grid-rows-[280px_280px] lg:gap-3">
           {shown.map((photo, index) => (
-            <SitePhoto
+            <LightboxTrigger
               key={photo.url}
-              photo={photo}
-              sizes={
-                index === 1 || index === 3
-                  ? "(min-width: 1024px) 50vw, 100vw"
-                  : "(min-width: 1024px) 25vw, 50vw"
-              }
-              className={cn("rounded-[18px] lg:rounded-[22px]", TILE_CLASSES[index])}
-            />
+              title={title}
+              photos={lightbox}
+              index={index}
+              aria-label={`Ver a foto em tela cheia: ${photo.alt}`}
+              className={cn(
+                "focus-visible:outline-site-sea block overflow-hidden rounded-[18px] lg:rounded-[22px]",
+                TILE_CLASSES[index],
+              )}
+            >
+              <SitePhoto
+                photo={photo}
+                sizes={
+                  index === 1 || index === 3
+                    ? "(min-width: 1024px) 50vw, 100vw"
+                    : "(min-width: 1024px) 25vw, 50vw"
+                }
+                className="size-full"
+              />
+            </LightboxTrigger>
           ))}
         </div>
       </SiteContainer>

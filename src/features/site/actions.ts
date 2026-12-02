@@ -16,7 +16,15 @@ import { siteSlug } from "@/lib/site-env";
 import { MutationError } from "@/lib/supabase/errors";
 
 import { isOwnSitePhotoPath } from "./photo";
-import { sitePhotoFormSchema, siteSettingsFormSchema } from "./schemas";
+import {
+  amenitiesFormSchema,
+  faqFormSchema,
+  hostFormSchema,
+  houseRulesFormSchema,
+  sitePhotoFormSchema,
+  siteExtrasFormSchema,
+  siteSettingsFormSchema,
+} from "./schemas";
 import { siteRepository } from "./services/site-settings";
 import { movedOrder } from "./domain/photo-order";
 
@@ -24,6 +32,7 @@ import { movedOrder } from "./domain/photo-order";
 function refresh() {
   revalidatePath("/configuracoes/site");
   revalidatePath("/reservar");
+  revalidatePath("/reservar/previa");
 }
 
 /**
@@ -166,4 +175,182 @@ export async function deleteSitePhoto(id: string): Promise<FormState> {
     await repo.removePhotoFile(photo.path);
     refresh();
   }, "Foto removida.");
+}
+
+// ---------------------------------------------------------------------------
+// Seções novas: reservas e Instagram, comodidades, regras, perguntas e anfitriã.
+// ---------------------------------------------------------------------------
+
+/** Cartões "Reservas" e "Instagram": estadia mínima, energia e link do perfil. */
+export async function saveSiteExtras(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = siteExtrasFormSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return invalidFormState(parsed.error, formData);
+
+  try {
+    const owner = await requireOwner();
+    await (await siteRepository()).updateSettings(owner.id, parsed.data);
+  } catch (error) {
+    if (error instanceof MutationError) return errorFormState(error.message, formData);
+    throw error;
+  }
+
+  refresh();
+  return { status: "success", message: "Salvo." };
+}
+
+/** Cartão "Comodidades": a lista inteira (ícone, título e texto) vai de uma vez. */
+export async function saveAmenities(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = amenitiesFormSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return invalidFormState(parsed.error, formData);
+
+  try {
+    const owner = await requireOwner();
+    await (await siteRepository()).updateSettings(owner.id, { amenities: parsed.data.items });
+  } catch (error) {
+    if (error instanceof MutationError) return errorFormState(error.message, formData);
+    throw error;
+  }
+
+  refresh();
+  return { status: "success", message: "Comodidades salvas." };
+}
+
+/** Cartão "Regras da casa". */
+export async function saveHouseRules(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = houseRulesFormSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return invalidFormState(parsed.error, formData);
+
+  try {
+    const owner = await requireOwner();
+    await (await siteRepository()).updateSettings(owner.id, { house_rules: parsed.data.items });
+  } catch (error) {
+    if (error instanceof MutationError) return errorFormState(error.message, formData);
+    throw error;
+  }
+
+  refresh();
+  return { status: "success", message: "Regras salvas." };
+}
+
+/** Cartão "A anfitriã": nome, história e frase em destaque (a foto tem ação própria). */
+export async function saveHost(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = hostFormSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return invalidFormState(parsed.error, formData);
+
+  try {
+    const owner = await requireOwner();
+    await (await siteRepository()).updateSettings(owner.id, parsed.data);
+  } catch (error) {
+    if (error instanceof MutationError) return errorFormState(error.message, formData);
+    throw error;
+  }
+
+  refresh();
+  return { status: "success", message: "Salvo." };
+}
+
+/**
+ * Chamada depois que o navegador subiu a foto da anfitriã (já reduzida) para o bucket.
+ * Troca o caminho gravado e apaga o arquivo antigo, para não sobrar lixo no Storage.
+ */
+export async function setHostPhoto(path: string): Promise<FormState> {
+  const owner = await requireOwner();
+  const repo = await siteRepository();
+  if (!isOwnSitePhotoPath(path, owner.id)) {
+    return { status: "error", message: "Foto inválida." };
+  }
+
+  try {
+    const previous = (await repo.getSettings())?.host_photo_path ?? null;
+    await repo.updateSettings(owner.id, { host_photo_path: path });
+    if (previous && previous !== path) await repo.removePhotoFile(previous);
+  } catch (error) {
+    await repo.removePhotoFile(path);
+    if (error instanceof MutationError) return { status: "error", message: error.message };
+    throw error;
+  }
+
+  refresh();
+  return { status: "success", message: "Foto da anfitriã salva." };
+}
+
+/** Tira a foto da anfitriã (a seção passa a mostrar um bloco de cor). */
+export async function removeHostPhoto(): Promise<FormState> {
+  return attempt(async () => {
+    const owner = await requireOwner();
+    const repo = await siteRepository();
+    const previous = (await repo.getSettings())?.host_photo_path ?? null;
+    await repo.updateSettings(owner.id, { host_photo_path: null });
+    if (previous) await repo.removePhotoFile(previous);
+    refresh();
+  }, "Foto removida.");
+}
+
+/** "Adicionar pergunta": entra no fim da lista. */
+export async function addSiteFaq(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = faqFormSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return invalidFormState(parsed.error, formData);
+
+  try {
+    const owner = await requireOwner();
+    const repo = await siteRepository();
+    const faqs = await repo.listFaqs();
+    const last = faqs.reduce((max, faq) => Math.max(max, faq.position), 0);
+    await repo.insertFaq({ owner_id: owner.id, ...parsed.data, position: last + 1 });
+  } catch (error) {
+    if (error instanceof MutationError) return errorFormState(error.message, formData);
+    throw error;
+  }
+
+  refresh();
+  return { status: "success", message: "Pergunta adicionada." };
+}
+
+/** Texto de uma pergunta. Use com `.bind(null, id)`. */
+export async function updateSiteFaq(
+  id: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!isUuid(id)) return errorFormState(INVALID_ID_MESSAGE, formData);
+  const parsed = faqFormSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return invalidFormState(parsed.error, formData);
+
+  try {
+    await (await siteRepository()).updateFaq(id, parsed.data);
+  } catch (error) {
+    if (error instanceof MutationError) return errorFormState(error.message, formData);
+    throw error;
+  }
+
+  refresh();
+  return { status: "success", message: "Pergunta salva." };
+}
+
+/** Setas ↑↓ das perguntas: troca de lugar com a vizinha. */
+export async function moveSiteFaq(id: string, direction: "up" | "down"): Promise<FormState> {
+  return attempt(async () => {
+    assertIds(id);
+    if (direction !== "up" && direction !== "down") throw new MutationError("Direção inválida.");
+    const repo = await siteRepository();
+    const faqs = await repo.listFaqs();
+    // Todas as perguntas formam um grupo só (group: null).
+    const order = movedOrder(
+      faqs.map((faq) => ({ id: faq.id, group: null })),
+      id,
+      direction,
+    );
+    if (order) {
+      await repo.reorderFaqs(order);
+      refresh();
+    }
+  });
+}
+
+export async function deleteSiteFaq(id: string): Promise<FormState> {
+  return attempt(async () => {
+    assertIds(id);
+    await (await siteRepository()).deleteFaq(id);
+    refresh();
+  }, "Pergunta removida.");
 }

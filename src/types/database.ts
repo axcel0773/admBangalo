@@ -279,6 +279,17 @@ export type Database = {
           whatsapp_phone: string | null;
           address_line: string | null;
           maps_query: string | null;
+          min_nights: number;
+          energy_note: string | null;
+          instagram_url: string | null;
+          host_name: string | null;
+          host_story: string | null;
+          host_quote: string | null;
+          host_photo_path: string | null;
+          /** [{ icon, title, text }] */
+          amenities: Json;
+          /** [{ label, text }] */
+          house_rules: Json;
         } & Timestamps;
         Insert: {
           owner_id?: string;
@@ -287,6 +298,15 @@ export type Database = {
           whatsapp_phone?: string | null;
           address_line?: string | null;
           maps_query?: string | null;
+          min_nights?: number;
+          energy_note?: string | null;
+          instagram_url?: string | null;
+          host_name?: string | null;
+          host_story?: string | null;
+          host_quote?: string | null;
+          host_photo_path?: string | null;
+          amenities?: Json;
+          house_rules?: Json;
         };
         Update: Partial<Database["public"]["Tables"]["site_settings"]["Insert"]>;
         Relationships: [];
@@ -302,6 +322,7 @@ export type Database = {
           position: number;
           is_hero: boolean;
           in_gallery: boolean;
+          in_instagram: boolean;
           created_at: string;
         };
         Insert: {
@@ -314,8 +335,27 @@ export type Database = {
           position?: number;
           is_hero?: boolean;
           in_gallery?: boolean;
+          in_instagram?: boolean;
         };
         Update: Partial<Database["public"]["Tables"]["site_photos"]["Insert"]>;
+        Relationships: [];
+      };
+      site_faqs: {
+        Row: {
+          id: string;
+          owner_id: string;
+          question: string;
+          answer: string;
+          position: number;
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          owner_id?: string;
+          question: string;
+          answer: string;
+          position?: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["site_faqs"]["Insert"]>;
         Relationships: [];
       };
       brokers: {

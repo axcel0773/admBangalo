@@ -73,6 +73,48 @@ describe("estimativa da estadia", () => {
     expect(result?.belowMinNights).toBe(true);
   });
 
+  it("sem temporada, com mínimo geral de 2: uma noite fica abaixo do mínimo", () => {
+    const result = estimateStay({
+      chalet: sora,
+      checkIn: "2026-12-05",
+      checkOut: "2026-12-06",
+      guests: 2,
+      fees: [],
+      packages: [],
+      minNights: 2,
+    });
+    expect(result?.minNights).toBe(2);
+    expect(result?.belowMinNights).toBe(true);
+  });
+
+  it("temporada com 3 noites e mínimo geral de 2: vale o maior", () => {
+    const withSeason: SiteChalet = {
+      ...sora,
+      seasons: [
+        {
+          id: "s1",
+          chalet_id: "c-sora",
+          label: "Réveillon",
+          start: "2026-12-29",
+          end: "2027-01-03",
+          nightly_rate: 700,
+          min_nights: 3,
+        },
+      ],
+    };
+    const result = estimateStay({
+      chalet: withSeason,
+      checkIn: "2026-12-30",
+      checkOut: "2027-01-02",
+      guests: 2,
+      fees: [],
+      packages: [],
+      minNights: 2,
+    });
+    expect(result?.minNights).toBe(3);
+    expect(result?.belowMinNights).toBe(false);
+  });
+
   it("taxa medida fica fora do total, como 'cobrada pelo consumo'", () => {
     const energia: SiteFee = {
       chaletId: null,
