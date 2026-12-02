@@ -76,7 +76,14 @@ export async function saveCommissionPlan(
   const count = parsed.data.rows.length;
   return run(
     formData,
-    async () => (await commissionsRepository()).replaceOpen(reservationId, parsed.data.rows),
+    async () => {
+      const { rows, adjust_id: adjustId, adjust_amount: adjustAmount } = parsed.data;
+      await (await commissionsRepository()).replaceOpen(
+        reservationId,
+        rows,
+        adjustId && adjustAmount ? { id: adjustId, amount: adjustAmount } : undefined,
+      );
+    },
     count === 1 ? "Parcela da comissão salva." : `${count} parcelas da comissão salvas.`,
   );
 }

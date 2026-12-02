@@ -16,7 +16,7 @@ import { formatCurrency, formatMoneyInput } from "@/lib/format";
 import { moneyProblem } from "@/lib/masks";
 import { parseMoney } from "@/lib/money";
 
-import { evenPlan, type PlanRow } from "../domain";
+import { evenPlan, guestShapedPlan, type GuestMoneyStep, type PlanRow } from "../domain";
 
 type Action = (state: FormState, formData: FormData) => Promise<FormState>;
 
@@ -69,8 +69,10 @@ interface CommissionPlanEditorProps {
   paidCount: number;
   /** Parcelas em aberto hoje (o ponto de partida). */
   current: PlanRow[];
-  /** "Igual ao hóspede", já calculado no servidor. */
-  guestPlan: PlanRow[];
+  /** Dinheiro do hóspede (para "Igual ao hóspede"); null = sem hóspede pagando ainda. */
+  guest: { lodging: number; steps: GuestMoneyStep[] };
+  /** Última parcela paga (pode ter o valor corrigido: "só uma parte foi paga"). */
+  lastPaid: { id: string; amount: number; label: string } | null;
   checkIn: string;
   today: string;
   brokerFirstName: string;
@@ -80,12 +82,25 @@ interface CommissionPlanEditorProps {
 
 /** Botão "Dividir em parcelas" / "Mudar parcelas" e o editor das parcelas que faltam pagar. */
 export function CommissionPlanEditor(props: CommissionPlanEditorProps) {
-  const { action, total, paid, paidCount, current, guestPlan, checkIn, today, brokerFirstName, firstTime } = props;
+  const { action, total, paid, paidCount, current, guest, lastPaid, checkIn, today, brokerFirstName, firstTime } = props;
   const [open, setOpen] = useState(false);
   const [state, formAction] = useActionState(action, idleFormState);
   useOnSuccess(state, () => setOpen(false));
 
-  const remaining = Math.max(total - paid, 0);
+  // "Só uma parte foi paga": corrige o valor da última parcela paga.
+  const [fixing, setFixing] = useState(false);
+  const [fixValue, setFixValue] = useState("");
+  const fixAmount = fixing && lastPaid ? parseMoney(fixValue) : null;
+  const fixValid = fixAmount !== null && fixAmount > 0 && fixAmount < lastPaid!.amount;
+  const effectivePaid = fixValid ? Math.round((paid - lastPaid!.amount + fixAmount!) * 100) / 100 : paid;
+  const remaining = Math.max(total - effectivePaid, 0);
+  const guestPlan = guestShapedPlan({
+    commission: total,
+    lodging: guest.lodging,
+    steps: guest.steps,
+    alreadyPaid: effectivePaid,
+    fallbackDate: checkIn,
+  });
   const toDraft = (rows: PlanRow[]): DraftRow[] =>
     rows.map((row) => ({ key: nextDraftKey(), amount: formatMoneyInput(row.amount), dueDate: row.dueDate }));
   const [preset, setPreset] = useState<Preset | null>(null);
@@ -102,7 +117,7 @@ export function CommissionPlanEditor(props: CommissionPlanEditorProps) {
   const parsed = rows.map((row) => parseMoney(row.amount) ?? 0);
   const sum = parsed.reduce((acc, value) => acc + cents(value), 0);
   const gap = (cents(remaining) - sum) / 100;
-  const ready = rows.length > 0 && gap === 0 && parsed.every((value) => value > 0) && rows.every((row) => row.dueDate);
+  const ready = (!fixing || fixValid) && rows.length > 0 && gap === 0 && parsed.every((value) => value > 0) && rows.every((row) => row.dueDate);
   const payload = JSON.stringify(rows.map((row, index) => ({ amount: parsed[index], due_date: row.dueDate })));
 
   function update(key: number, change: Partial<DraftRow>) {
@@ -129,6 +144,8 @@ export function CommissionPlanEditor(props: CommissionPlanEditorProps) {
           onClick={() => {
             setRows(toDraft(current));
             setPreset(null);
+            setFixing(false);
+            setFixValue("");
             setOpen(true);
           }}
         >
@@ -144,14 +161,80 @@ export function CommissionPlanEditor(props: CommissionPlanEditorProps) {
       <div>
         <p className="text-sm font-semibold">Parcelas da comissão</p>
         <p className="text-ink-muted text-sm">
-          {paid > 0
-            ? `Já pagos ${formatCurrency(paid)} de ${formatCurrency(total)}. Divida os ${formatCurrency(remaining)} que faltam para ${brokerFirstName}.`
+          {effectivePaid > 0
+            ? `Já pagos ${formatCurrency(effectivePaid)} de ${formatCurrency(total)}. Divida os ${formatCurrency(remaining)} que faltam para ${brokerFirstName}.`
             : `Comissão de ${formatCurrency(total)} para ${brokerFirstName}. Em quantas vezes?`}
         </p>
       </div>
       <FormAlert state={state} />
       <input type="hidden" name="rows" value={payload} />
+      {fixing && fixValid && lastPaid ? (
+        <>
+          <input type="hidden" name="adjust_id" value={lastPaid.id} />
+          <input type="hidden" name="adjust_amount" value={String(fixAmount)} />
+        </>
+      ) : null}
 
+      {lastPaid ? (
+        fixing ? (
+          <div className="bg-surface flex flex-col gap-2 rounded-xl p-3">
+            <Field
+              label={`Quanto foi pago de fato na ${lastPaid.label}? (R$)`}
+              name="adjust_amount_input"
+              inputMode="decimal"
+              mask="money"
+              value={fixValue}
+              onChange={(event) => {
+                const next = event.target.value;
+                setFixValue(next);
+                const value = parseMoney(next);
+                if (value !== null && value > 0 && value < lastPaid.amount) {
+                  const left = Math.max(total - (paid - lastPaid.amount + value), 0);
+                  setPreset(null);
+                  setRows(toDraft(evenPlan(left, 1, today, lastDate)));
+                }
+              }}
+              validate={(text) => {
+                const value = parseMoney(text);
+                if (value === null || value <= 0) return "Informe quanto foi pago.";
+                return value >= lastPaid.amount ? `Precisa ser menos que ${formatCurrency(lastPaid.amount)}.` : null;
+              }}
+              hint={`Hoje está ${formatCurrency(lastPaid.amount)} como pago. O resto volta para "a pagar".`}
+            />
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setFixing(false);
+                setFixValue("");
+                setRows(toDraft(current));
+              }}
+            >
+              Não, o valor pago está certo
+            </Button>
+          </div>
+        ) : remaining === 0 ? (
+          <div className="bg-accent-soft text-accent-ink flex flex-col gap-2 rounded-xl px-3 py-2.5 text-sm">
+            <p>
+              <b className="block">Toda a comissão está marcada como paga.</b>
+              Se só uma parte foi paga, corrija o valor e divida o resto.
+            </p>
+            <Button variant="secondary" onClick={() => setFixing(true)} className="h-auto min-h-11 py-2 whitespace-normal">
+              Só uma parte foi paga
+            </Button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setFixing(true)}
+            className="text-primary-ink self-start text-sm font-semibold underline-offset-2 hover:underline"
+          >
+            O valor pago está errado? Corrigir
+          </button>
+        )
+      ) : null}
+
+      {remaining > 0 ? (
+        <>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Atalhos de parcelas">
         {guestPlan.length > 0 ? (
           <button type="button" aria-pressed={preset === "guest"} onClick={() => choose("guest")} className={chipClass}>
@@ -241,6 +324,9 @@ export function CommissionPlanEditor(props: CommissionPlanEditorProps) {
           </Button>
         </div>
       )}
+
+        </>
+      ) : null}
 
       <div className="flex gap-2">
         <Button variant="secondary" className="flex-1" onClick={() => setOpen(false)}>

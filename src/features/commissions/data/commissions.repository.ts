@@ -248,7 +248,11 @@ export function createCommissionsRepository(db: DbClient) {
      * Troca as parcelas que faltam pagar pelo plano novo. As pagas ficam como estão; o plano
      * mais o que já foi pago precisa dar a comissão. Insere as novas antes de apagar as antigas.
      */
-    async replaceOpen(reservationId: string, rows: { amount: number; due_date: string }[]): Promise<void> {
+    async replaceOpen(
+      reservationId: string,
+      rows: { amount: number; due_date: string }[],
+      adjust?: { id: string; amount: number },
+    ): Promise<void> {
       const reservation = await db
         .from("reservations")
         .select("commission_amount")
@@ -263,7 +267,16 @@ export function createCommissionsRepository(db: DbClient) {
         "Listar parcelas da comissão",
       );
       const paid = current.filter((row) => row.paid_on);
-      const sum = paid.reduce((acc, row) => acc + cents(row.amount), 0) + rows.reduce((acc, row) => acc + cents(row.amount), 0);
+      if (adjust) {
+        const target = paid.find((row) => row.id === adjust.id);
+        if (!target) throw new MutationError("Parcela paga não encontrada.");
+        if (!(adjust.amount > 0) || cents(adjust.amount) >= cents(target.amount)) {
+          throw new MutationError("O valor pago precisa ser menor que o que estava anotado.");
+        }
+      }
+      const paidAmount = (row: { id: string; amount: number }) =>
+        adjust && row.id === adjust.id ? cents(adjust.amount) : cents(row.amount);
+      const sum = paid.reduce((acc, row) => acc + paidAmount(row), 0) + rows.reduce((acc, row) => acc + cents(row.amount), 0);
       if (sum !== cents(total)) {
         const diff = (cents(total) - sum) / 100;
         throw new MutationError(
@@ -273,6 +286,12 @@ export function createCommissionsRepository(db: DbClient) {
         );
       }
 
+      if (adjust) {
+        assertMutation(
+          await db.from("commission_installments").update({ amount: adjust.amount }).eq("id", adjust.id),
+          "Não foi possível corrigir o valor pago.",
+        );
+      }
       const inserted = await db.from("commission_installments").insert(
         rows.map((row, index) => ({
           reservation_id: reservationId,

@@ -17,7 +17,6 @@ import { requireOwner } from "@/features/auth/session";
 import {
   CommissionCard,
   commissionOf,
-  guestShapedPlan,
   listBrokers,
   listCommissionInstallments,
 } from "@/features/commissions";
@@ -128,26 +127,17 @@ export default async function ReservationPage({ params }: { params: Promise<{ id
                 brokers={brokers}
                 today={todayIso()}
                 installments={commissionInstallments}
-                guestPlan={
-                  reservation.commission_amount === null
-                    ? []
-                    : guestShapedPlan({
-                        commission: reservation.commission_amount,
-                        lodging: financials.lodging_total,
-                        steps: guestMoneySteps({
-                          payments: billing.payments,
-                          schedule: billing.schedule,
-                          balance: financials.balance_due,
-                          paid: financials.paid_total,
-                          checkIn: reservation.check_in,
-                          today: todayIso(),
-                        }),
-                        alreadyPaid: commissionInstallments
-                          .filter((item) => item.paidOn)
-                          .reduce((sum, item) => sum + item.amount, 0),
-                        fallbackDate: reservation.check_in,
-                      })
-                }
+                guest={{
+                  lodging: financials.lodging_total,
+                  steps: guestMoneySteps({
+                    payments: billing.payments,
+                    schedule: billing.schedule,
+                    balance: financials.balance_due,
+                    paid: financials.paid_total,
+                    checkIn: reservation.check_in,
+                    today: todayIso(),
+                  }),
+                }}
                 checkIn={reservation.check_in}
                 ownerId={billing.ownerId}
               />

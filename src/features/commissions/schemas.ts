@@ -158,6 +158,12 @@ export const commissionPlanSchema = z.object({
       }
     })
     .pipe(z.array(planRow).min(1, "Informe ao menos uma parcela").max(24, "No máximo 24 parcelas")),
+  /** "Só uma parte foi paga": parcela paga cujo valor é corrigido para baixo. */
+  adjust_id: z.string().uuid("Parcela inválida").optional(),
+  adjust_amount: z.preprocess(
+    (value) => (value === "" || value === undefined ? undefined : Number(value)),
+    z.number().positive("Informe quanto foi pago").optional(),
+  ),
 });
 
 export type CommissionPlanInput = z.infer<typeof commissionPlanSchema>;
