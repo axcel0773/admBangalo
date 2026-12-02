@@ -71,6 +71,7 @@
   --color-site-warn-ink: #7a420a;
   --color-site-photo: #e3d3b8; /* bloco no lugar de foto que ainda não existe */
   --color-site-map: #dfe7e2; /* bloco do mapa antes de carregar */
+  --color-site-void: #141c1f; /* fundo da galeria em tela cheia */
   --color-whatsapp: #177a42; /* botão do WhatsApp (contraste AA com branco) */
 
   --shadow-site-bar: 0 20px 50px rgb(30 42 46 / 0.12);

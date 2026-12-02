@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lightboxPhotos } from "./lightbox";
+import { lightboxPhotos, swipeStep, wrapIndex } from "./lightbox";
 import type { SitePhoto } from "./types";
 
 function photo(url: string, chaletId: string | null, isHero = false): SitePhoto {
@@ -43,5 +43,21 @@ describe("fotos da galeria em tela cheia", () => {
 
   it("sem nenhuma foto, lista vazia", () => {
     expect(lightboxPhotos({ id: "sora" }, [])).toEqual([]);
+  });
+});
+
+describe("navegação da galeria", () => {
+  it("dá a volta no começo e no fim", () => {
+    expect(wrapIndex(9, 9)).toBe(0);
+    expect(wrapIndex(-1, 9)).toBe(8);
+    expect(wrapIndex(3, 9)).toBe(3);
+    expect(wrapIndex(1, 0)).toBe(0);
+  });
+
+  it("só troca de foto com um deslize de pelo menos 40 px", () => {
+    expect(swipeStep(-80)).toBe(1);
+    expect(swipeStep(80)).toBe(-1);
+    expect(swipeStep(-39)).toBe(0);
+    expect(swipeStep(12)).toBe(0);
   });
 });

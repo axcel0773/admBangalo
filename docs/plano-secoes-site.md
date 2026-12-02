@@ -8,7 +8,7 @@
 - ✅ Etapa 1: banco (migração 0027)
 - ✅ Etapa 2: domínio (estadia mínima, fotos da galeria, ícones)
 - ✅ Etapa 3: dados, schemas e serviços
-- ⬜ Etapa 4: componentes públicos novos
+- ✅ Etapa 4: componentes públicos novos
 - ⬜ Etapa 5: ajustes nos componentes existentes
 - ⬜ Etapa 6: Configurações › Página do site (para a dona)
 - ⬜ Etapa 7: testes, conferência visual e PR
