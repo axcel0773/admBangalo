@@ -2,33 +2,64 @@ import { cn } from "@/lib/cn";
 import { formatCurrencyRounded } from "@/lib/format";
 
 import { fromPrice } from "../domain/estimate";
-import type { SiteChalet } from "../domain/types";
+import { lightboxPhotos } from "../domain/lightbox";
+import type { SiteChalet, SitePhoto as SitePhotoData } from "../domain/types";
 import { shortChaletName } from "../domain/whatsapp";
+import { OpenGalleryButton } from "./open-gallery-button";
+import { LightboxTrigger } from "./photo-lightbox";
 import { ShowDatesButton } from "./show-dates-button";
 import { SitePhoto } from "./site-photo";
 import { Eyebrow, SectionTitle, SiteContainer } from "./site-ui";
 
 const SMALL_PHOTOS = 3;
 
-function ChaletPhotos({ chalet }: { chalet: SiteChalet }) {
+/**
+ * Foto grande e miniaturas. Tocar numa foto abre a galeria em tela cheia (as fotos do bangalô
+ * e as da área comum) naquela foto; o botão "Ver as N fotos" abre na primeira.
+ */
+function ChaletPhotos({ chalet, allPhotos }: { chalet: SiteChalet; allPhotos: SitePhotoData[] }) {
   const [main, ...rest] = chalet.photos;
   const small = rest.slice(0, SMALL_PHOTOS);
+  const gallery = lightboxPhotos(chalet, allPhotos).map(({ url, alt, caption }) => ({
+    url,
+    alt,
+    caption,
+  }));
+  const indexOf = (photo: SitePhotoData) =>
+    Math.max(
+      0,
+      gallery.findIndex((item) => item.url === photo.url),
+    );
 
   return (
     <div className="grid grid-cols-3 gap-2 lg:flex-[1_1_520px] lg:gap-3">
-      <SitePhoto
-        photo={main}
-        fallbackLabel={chalet.name}
-        sizes="(min-width: 1024px) 50vw, 100vw"
-        className="col-span-3 h-[280px] rounded-[22px] lg:h-[400px] lg:rounded-3xl"
-      />
-      {small.map((photo) => (
+      <div className="relative col-span-3">
         <SitePhoto
-          key={photo.url}
-          photo={photo}
-          sizes="(min-width: 1024px) 17vw, 33vw"
-          className="h-[104px] rounded-[14px] lg:h-[150px] lg:rounded-[18px]"
+          photo={main}
+          fallbackLabel={chalet.name}
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          className="h-[280px] rounded-[22px] lg:h-[400px] lg:rounded-3xl"
+          labelClassName="right-3 bottom-3 left-auto lg:right-auto lg:bottom-2.5 lg:left-2.5"
         />
+        {main ? (
+          <OpenGalleryButton
+            title={chalet.name}
+            photos={gallery}
+            className="bottom-3 left-3 lg:right-3 lg:bottom-3 lg:left-auto"
+          />
+        ) : null}
+      </div>
+      {small.map((photo) => (
+        <LightboxTrigger
+          key={photo.url}
+          title={chalet.name}
+          photos={gallery}
+          index={indexOf(photo)}
+          aria-label={`Ver a foto em tela cheia: ${photo.alt}`}
+          className="focus-visible:outline-site-sea block h-[104px] overflow-hidden rounded-[14px] lg:h-[150px] lg:rounded-[18px]"
+        >
+          <SitePhoto photo={photo} sizes="(min-width: 1024px) 17vw, 33vw" className="size-full" />
+        </LightboxTrigger>
       ))}
     </div>
   );
@@ -38,10 +69,12 @@ function ChaletArticle({
   chalet,
   index,
   today,
+  allPhotos,
 }: {
   chalet: SiteChalet;
   index: number;
   today: string;
+  allPhotos: SitePhotoData[];
 }) {
   const shortName = shortChaletName(chalet.name);
   const price = formatCurrencyRounded(fromPrice(chalet, today));
@@ -54,7 +87,7 @@ function ChaletArticle({
         index % 2 === 1 && "lg:flex-row-reverse",
       )}
     >
-      <ChaletPhotos chalet={chalet} />
+      <ChaletPhotos chalet={chalet} allPhotos={allPhotos} />
       <div className="flex flex-col gap-3.5 lg:flex-[1_1_380px] lg:gap-[18px]">
         {chalet.subtitle ? (
           <span className="text-site-muted text-[12px] tracking-[0.14em] uppercase lg:text-[13px]">
@@ -105,7 +138,16 @@ function ChaletArticle({
   );
 }
 
-export function ChaletShowcase({ chalets, today }: { chalets: SiteChalet[]; today: string }) {
+export function ChaletShowcase({
+  chalets,
+  today,
+  photos,
+}: {
+  chalets: SiteChalet[];
+  today: string;
+  /** Todas as fotos da página, para a galeria em tela cheia. */
+  photos: SitePhotoData[];
+}) {
   return (
     <section id="bangalos" aria-labelledby="titulo-bangalos" className="pt-14 lg:pt-[72px] lg:pb-6">
       <SiteContainer className="flex flex-col gap-10 lg:gap-[72px]">
@@ -114,7 +156,13 @@ export function ChaletShowcase({ chalets, today }: { chalets: SiteChalet[]; toda
           <SectionTitle id="titulo-bangalos">Escolha o seu canto</SectionTitle>
         </div>
         {chalets.map((chalet, index) => (
-          <ChaletArticle key={chalet.id} chalet={chalet} index={index} today={today} />
+          <ChaletArticle
+            key={chalet.id}
+            chalet={chalet}
+            index={index}
+            today={today}
+            allPhotos={photos}
+          />
         ))}
       </SiteContainer>
     </section>

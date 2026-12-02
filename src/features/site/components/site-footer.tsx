@@ -1,3 +1,8 @@
+import { Instagram } from "lucide-react";
+
+import { instagramHandle } from "../domain/instagram";
+import { external } from "./site-ui";
+
 /**
  * Rodapé: nome e endereço, sem telefone. O espaço extra para a barra fixa do celular
  * vem da própria barra (MobileBookingBar), só quando ela está na tela.
@@ -5,10 +10,13 @@
 export function SiteFooter({
   businessName,
   addressLine,
+  instagramUrl,
 }: {
   businessName: string;
   addressLine: string | null;
+  instagramUrl: string | null;
 }) {
+  const handle = instagramHandle(instagramUrl);
   // Endereço curto: sem o CEP no fim.
   const shortAddress = addressLine?.replace(/,\s*\d{5}-?\d{3}\s*$/, "");
 
@@ -19,6 +27,18 @@ export function SiteFooter({
           {businessName}
         </span>
         <span>{[shortAddress, "Reservas pelo WhatsApp"].filter(Boolean).join(" · ")}</span>
+        {instagramUrl && handle ? (
+          // Celular: ícone e @usuario. Computador: só o botão redondo de 44 px.
+          <a
+            href={instagramUrl}
+            {...external}
+            aria-label={`Instagram: @${handle}`}
+            className="text-site-ink hover:text-site-sea focus-visible:outline-site-sea lg:border-site-line flex min-h-11 items-center gap-2 no-underline lg:size-11 lg:justify-center lg:rounded-full lg:border"
+          >
+            <Instagram className="size-5" strokeWidth={1.8} aria-hidden="true" />
+            <span className="lg:hidden">@{handle}</span>
+          </a>
+        ) : null}
       </div>
     </footer>
   );

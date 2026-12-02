@@ -80,9 +80,21 @@ function GuestsStepper() {
 }
 
 function Estimate() {
-  const { state, estimate } = useBooking();
+  const { data, state, estimate, warning } = useBooking();
 
   if (!estimate) {
+    // Saída com menos noites que o mínimo: o aviso toma o lugar do texto de ajuda até o próximo clique.
+    if (warning === "min-nights") {
+      return (
+        <p
+          role="status"
+          className="bg-site-warn-soft text-site-warn-ink m-0 rounded-xl px-3 py-2 text-[14px]"
+        >
+          A estadia mínima é de {pluralize(data.minNights, "noite", "noites")}. Escolha outro dia de
+          saída.
+        </p>
+      );
+    }
     return (
       <p className="text-site-ink-soft m-0 text-[15px] lg:text-[17px]">
         {state.checkIn
@@ -115,6 +127,13 @@ function Estimate() {
           <span className="text-site-ink-soft">cobrada pelo consumo</span>
         </div>
       ))}
+      {/* Energia "a combinar": informativa, fora do total (e sem repetir uma taxa medida de energia). */}
+      {data.energyNote && !estimate.pendingCharges.some((name) => /energia/i.test(name)) ? (
+        <div className="flex justify-between gap-3">
+          <span className="text-site-ink-soft">Energia</span>
+          <span className="text-site-ink-soft">{data.energyNote}</span>
+        </div>
+      ) : null}
       <div className="flex items-baseline justify-between pt-1.5 lg:pt-2">
         <span className="font-semibold">Estimativa</span>
         <span className="font-display text-[28px] lg:text-[34px]">
