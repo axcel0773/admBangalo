@@ -41,13 +41,14 @@ export function createFinanceRepository(db: DbClient) {
     },
 
     /** Comissões de corretor pagas no período (por data do pagamento). */
+    /** Parcelas de comissão pagas no período (entram nas despesas do mês em que foram pagas). */
     async listCommissionAmounts(from: IsoDate, to: IsoDate): Promise<{ commission_amount: number | null }[]> {
       const result = await db
-        .from("reservations")
-        .select("commission_amount")
-        .gte("commission_paid_on", from)
-        .lte("commission_paid_on", to);
-      return unwrapList(result, "Listar comissões do mês");
+        .from("commission_installments")
+        .select("amount")
+        .gte("paid_on", from)
+        .lte("paid_on", to);
+      return unwrapList(result, "Listar comissões pagas").map((row) => ({ commission_amount: row.amount }));
     },
 
     /** Estadias do ano (sem canceladas) com a origem da reserva, para o relatório anual. */

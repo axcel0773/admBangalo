@@ -4,7 +4,10 @@ import {
   commissionForPercent,
   commissionOf,
   describeCommissionShare,
+  evenPlan,
   findBrokerByName,
+  guestShapedPlan,
+  installmentTotals,
   phoneForBrokerName,
   totalCommissions,
 } from "./domain";
@@ -124,5 +127,63 @@ describe("totalCommissions", () => {
         { commission_amount: null },
       ]),
     ).toBe(0.3);
+  });
+});
+
+describe("parcelas da comissão", () => {
+  it("igual ao hóspede: sinal de 50% da hospedagem dá 50% da comissão (caso da Débora)", () => {
+    expect(
+      guestShapedPlan({
+        commission: 600,
+        lodging: 6000,
+        steps: [
+          { date: "2026-11-30", amount: 3000 },
+          { date: "2026-12-29", amount: 3250 },
+        ],
+        alreadyPaid: 0,
+        fallbackDate: "2026-12-29",
+      }),
+    ).toEqual([
+      { amount: 300, dueDate: "2026-11-30" },
+      { amount: 300, dueDate: "2026-12-29" },
+    ]);
+  });
+
+  it("igual ao hóspede tira o que já foi pago à corretora", () => {
+    expect(
+      guestShapedPlan({
+        commission: 600,
+        lodging: 6000,
+        steps: [
+          { date: "2026-11-30", amount: 3000 },
+          { date: "2026-12-29", amount: 3250 },
+        ],
+        alreadyPaid: 300,
+        fallbackDate: "2026-12-29",
+      }),
+    ).toEqual([{ amount: 300, dueDate: "2026-12-29" }]);
+  });
+
+  it("sem dinheiro do hóspede previsto: tudo numa parcela", () => {
+    expect(guestShapedPlan({ commission: 450, lodging: 4500, steps: [], alreadyPaid: 0, fallbackDate: "2027-01-04" })).toEqual([
+      { amount: 450, dueDate: "2027-01-04" },
+    ]);
+  });
+
+  it("divide em vezes iguais, a primeira com o resto", () => {
+    expect(evenPlan(500, 3, "2026-12-01", "2026-12-31")).toEqual([
+      { amount: 168, dueDate: "2026-12-01" },
+      { amount: 166, dueDate: "2026-12-16" },
+      { amount: 166, dueDate: "2026-12-31" },
+    ]);
+  });
+
+  it("totais: pago, falta e diferença", () => {
+    expect(
+      installmentTotals(600, [
+        { amount: 300, paidOn: "2026-11-30" },
+        { amount: 200, paidOn: null },
+      ]),
+    ).toEqual({ paid: 300, open: 300, gap: 100 });
   });
 });

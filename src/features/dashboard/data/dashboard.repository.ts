@@ -5,7 +5,7 @@ import { chunk } from "@/lib/search-params";
 import { unwrapList } from "@/lib/supabase/result";
 import type { DbClient } from "@/lib/supabase/server";
 
-import type { ChaletRow, PaymentRow, QuoteRow, ScheduleRow, StayRow } from "../domain/types";
+import type { ChaletRow, CommissionDueRow, PaymentRow, QuoteRow, ScheduleRow, StayRow } from "../domain/types";
 
 /**
  * Acesso a dados do Painel. Só consultas — nenhuma regra de negócio.
@@ -31,6 +31,46 @@ export function createDashboardRepository(db: DbClient) {
         .lte("valid_until", to)
         .order("valid_until");
       return unwrapList(result, "Listar orçamentos a vencer");
+    },
+
+    /** Parcelas de comissão a pagar vencidas ou que vencem até `until`, com corretor e hóspede. */
+    async listCommissionsDue(until: IsoDate): Promise<CommissionDueRow[]> {
+      const due = unwrapList(
+        await db
+          .from("commission_installments")
+          .select("reservation_id, amount, due_date")
+          .is("paid_on", null)
+          .lte("due_date", until)
+          .order("due_date"),
+        "Listar parcelas de comissão",
+      );
+      if (due.length === 0) return [];
+      const reservations = unwrapList(
+        await db
+          .from("reservations")
+          .select("id, broker_name, main_guest_id, status")
+          .in("id", [...new Set(due.map((row) => row.reservation_id))]),
+        "Listar comissões",
+      ).filter((row) => row.status !== "cancelled" && row.broker_name);
+      const guests = unwrapList(
+        await db.from("guests").select("id, full_name").in("id", [...new Set(reservations.map((row) => row.main_guest_id))]),
+        "Listar hóspedes",
+      );
+      const guestName = new Map(guests.map((guest) => [guest.id, guest.full_name]));
+      const byId = new Map(reservations.map((row) => [row.id, row]));
+      return due.flatMap((row) => {
+        const reservation = byId.get(row.reservation_id);
+        if (!reservation?.broker_name) return [];
+        return [
+          {
+            reservation_id: row.reservation_id,
+            broker_name: reservation.broker_name,
+            guest_name: guestName.get(reservation.main_guest_id) ?? "Hóspede",
+            amount: row.amount,
+            due_date: row.due_date,
+          },
+        ];
+      });
     },
 
     /** Quantos hóspedes (não removidos) o proprietário tem; só conta, não traz linhas. */

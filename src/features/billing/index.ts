@@ -7,5 +7,5 @@ export { taxDefaults } from "./domain/charges";
 export { findEnergyCharge } from "./domain/meter";
 export { buildReceiptData, type ReceiptData } from "./domain/receipt";
 export { PAYMENT_KIND_LABELS, PAYMENT_METHOD_LABELS } from "./domain/payments";
-export { balanceDueDate, type Installment } from "./domain/schedule";
+export { balanceDueDate, guestMoneySteps, type Installment } from "./domain/schedule";
 export { getReservationBilling, type ReservationBilling } from "./services";

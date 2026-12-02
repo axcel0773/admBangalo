@@ -24,7 +24,7 @@ export async function getDashboard(
   const monthStart = startOfMonth(today);
   const monthEnd = addDays(monthStart, daysInMonth(today) - 1);
 
-  const [chalets, monthStays, openBalances, monthPayments, upcoming, guestCount, quotes] = await Promise.all([
+  const [chalets, monthStays, openBalances, monthPayments, upcoming, guestCount, quotes, commissions] = await Promise.all([
     repository.listActiveChalets(),
     repository.listStaysBetween(monthStart, monthEnd),
     repository.listOpenBalances(),
@@ -32,6 +32,7 @@ export async function getDashboard(
     repository.listUpcomingArrivals(today, UPCOMING_LIMIT),
     repository.countGuests(),
     repository.listQuotesExpiring(today, addDays(today, ACTION_HORIZON_DAYS)),
+    repository.listCommissionsDue(today),
   ]);
 
   const scheduleRows = await repository.listSchedulesFor(openBalances.map((stay) => stay.reservation_id));
@@ -44,5 +45,5 @@ export async function getDashboard(
     chalets.map((chalet) => chalet.photo_path).filter((path): path is string => Boolean(path)),
   );
 
-  return buildDashboard({ today, chalets, monthStays, openBalances, monthPayments, upcoming, schedules, photoUrls, guestCount, quotes });
+  return buildDashboard({ today, chalets, monthStays, openBalances, monthPayments, upcoming, schedules, photoUrls, guestCount, quotes, commissions });
 }

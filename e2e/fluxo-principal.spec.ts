@@ -158,13 +158,19 @@ test.describe("fluxo principal", () => {
 
     const card = page.getByRole("region", { name: "Comissão do corretor" });
     await expect(card.getByText("Carlos E2E", { exact: true })).toBeVisible();
-    await expect(card.getByText("A pagar")).toBeVisible();
+    await expect(card.getByText("Parcela única")).toBeVisible();
     await expect(card.getByText(/10% da hospedagem/)).toBeVisible();
     await expect(card.getByRole("link", { name: /WhatsApp/ })).toBeVisible();
 
-    await card.getByRole("button", { name: "Marcar como paga" }).click();
+    // Divide em 2 vezes (R$ 35 + R$ 35) e paga a primeira
+    await card.getByRole("button", { name: "Dividir em parcelas" }).click();
+    await card.getByRole("button", { name: "2 vezes" }).click();
+    await card.getByRole("button", { name: "Salvar" }).click();
+    await expect(card.getByText("2 parcelas da comissão salvas.")).toBeVisible();
+    await card.getByRole("button", { name: "Paguei a 1ª parcela" }).click();
     await card.getByRole("button", { name: "Confirmar" }).click();
-    await expect(card.getByText(/Paga em/)).toBeVisible();
+    await expect(card.getByText(/paga em/)).toBeVisible();
+    await expect(card.getByRole("button", { name: "Paguei a 2ª parcela" })).toBeVisible();
 
     // Despesas do mês: a comissão paga aparece e soma no total
     await page.goto("/financeiro/despesas");

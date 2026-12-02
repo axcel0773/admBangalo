@@ -1,7 +1,7 @@
 import { daysBetween, type IsoDate } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 
-import type { QuoteRow, Receivable, StayRow, TodayAction } from "./types";
+import type { CommissionDueRow, QuoteRow, Receivable, StayRow, TodayAction } from "./types";
 
 /** Quantos dias à frente uma chegada sem pagamento ou um orçamento a vencer entram na lista. */
 export const ACTION_HORIZON_DAYS = 2;
@@ -24,6 +24,8 @@ export function buildTodayActions(input: {
   receivables: Receivable[];
   stays: StayRow[];
   quotes: QuoteRow[];
+  /** Parcelas de comissão vencidas ou que vencem hoje. */
+  commissions?: CommissionDueRow[];
   limit?: number;
 }): TodayAction[] {
   const { today, receivables, stays, quotes } = input;
@@ -74,6 +76,23 @@ export function buildTodayActions(input: {
       subtitle: "Acompanhe com o hóspede ou crie a reserva",
       target: { kind: "quote", id: quote.id },
       date: quote.valid_until,
+    });
+  }
+
+  for (const item of input.commissions ?? []) {
+    if (item.due_date > today) continue;
+    const late = item.due_date < today;
+    const firstName = item.broker_name.trim().split(/\s+/)[0] ?? item.broker_name;
+    actions.push({
+      id: `commission-${item.reservation_id}-${item.due_date}`,
+      type: "commission-due",
+      severity: "warning",
+      title: late
+        ? `Parcela de ${firstName} venceu · ${formatCurrency(item.amount)}`
+        : `Parcela de ${firstName} vence hoje · ${formatCurrency(item.amount)}`,
+      subtitle: `Comissão da reserva de ${item.guest_name}`,
+      target: { kind: "reservation", id: item.reservation_id },
+      date: item.due_date,
     });
   }
 

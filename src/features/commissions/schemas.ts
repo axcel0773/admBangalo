@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 import { phoneProblem } from "@/lib/masks";
-import { isoDate, money, phone, requiredText } from "@/lib/validation";
+import { todayIso } from "@/lib/dates";
+import { checkbox, isoDate, money, optionalText, phone, requiredText } from "@/lib/validation";
 
 export const COMMISSION_METHODS = [
   "pix",
@@ -136,3 +137,47 @@ export function resolveNewReservationCommission(
     method: paidMethod,
   };
 }
+
+/* ---------- Parcelas ---------- */
+
+const planRow = z.object({
+  amount: z.number().positive("Cada parcela precisa ser maior que zero").max(10_000_000),
+  due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
+});
+
+/** Plano das parcelas que faltam pagar (as pagas não mudam). Vem como JSON no campo `rows`. */
+export const commissionPlanSchema = z.object({
+  rows: z
+    .string({ error: "Informe as parcelas" })
+    .transform((value, ctx) => {
+      try {
+        return JSON.parse(value) as unknown;
+      } catch {
+        ctx.addIssue({ code: "custom", message: "Parcelas inválidas" });
+        return z.NEVER;
+      }
+    })
+    .pipe(z.array(planRow).min(1, "Informe ao menos uma parcela").max(24, "No máximo 24 parcelas")),
+});
+
+export type CommissionPlanInput = z.infer<typeof commissionPlanSchema>;
+
+/** "Paguei" uma parcela: valor (até o da parcela), data, forma e comprovante opcional. */
+export const installmentPaymentSchema = z.object({
+  installment_id: z.string().uuid("Parcela inválida"),
+  amount: money("Valor").refine((value) => value > 0, "O valor precisa ser maior que zero"),
+  paid_on: isoDate("Data").refine((value) => value <= todayIso(), "Essa data ainda não chegou."),
+  method,
+  receipt_path: optionalText(300),
+});
+
+export type InstallmentPaymentInput = z.infer<typeof installmentPaymentSchema>;
+
+/** Comprovante de uma parcela já paga: anexar, trocar ou tirar. */
+export const installmentReceiptSchema = z.object({
+  installment_id: z.string().uuid("Parcela inválida"),
+  new_receipt_path: optionalText(300),
+  remove_receipt: checkbox,
+});
+
+export type InstallmentReceiptInput = z.infer<typeof installmentReceiptSchema>;

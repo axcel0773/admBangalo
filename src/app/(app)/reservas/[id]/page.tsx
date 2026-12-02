@@ -8,12 +8,19 @@ import {
   EnergyCard,
   findEnergyCharge,
   getReservationBilling,
+  guestMoneySteps,
   ReservationPaymentsCard,
   saveMeterReading,
   taxDefaults,
 } from "@/features/billing";
 import { requireOwner } from "@/features/auth/session";
-import { CommissionCard, commissionOf, listBrokers } from "@/features/commissions";
+import {
+  CommissionCard,
+  commissionOf,
+  guestShapedPlan,
+  listBrokers,
+  listCommissionInstallments,
+} from "@/features/commissions";
 import { listFees } from "@/features/fees";
 import { listGuestContacts } from "@/features/guests";
 import {
@@ -30,12 +37,13 @@ export const metadata: Metadata = { title: "Reserva" };
 
 export default async function ReservationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [detail, owner, brokers, fees, contacts] = await Promise.all([
+  const [detail, owner, brokers, fees, contacts, commissionInstallments] = await Promise.all([
     getReservationDetail(id),
     requireOwner(),
     listBrokers(),
     listFees(),
     listGuestContacts(),
+    listCommissionInstallments(id),
   ]);
   if (!detail) notFound();
 
@@ -119,6 +127,29 @@ export default async function ReservationPage({ params }: { params: Promise<{ id
                 cancelled={cancelled}
                 brokers={brokers}
                 today={todayIso()}
+                installments={commissionInstallments}
+                guestPlan={
+                  reservation.commission_amount === null
+                    ? []
+                    : guestShapedPlan({
+                        commission: reservation.commission_amount,
+                        lodging: financials.lodging_total,
+                        steps: guestMoneySteps({
+                          payments: billing.payments,
+                          schedule: billing.schedule,
+                          balance: financials.balance_due,
+                          paid: financials.paid_total,
+                          checkIn: reservation.check_in,
+                          today: todayIso(),
+                        }),
+                        alreadyPaid: commissionInstallments
+                          .filter((item) => item.paidOn)
+                          .reduce((sum, item) => sum + item.amount, 0),
+                        fallbackDate: reservation.check_in,
+                      })
+                }
+                checkIn={reservation.check_in}
+                ownerId={billing.ownerId}
               />
             </>
           }

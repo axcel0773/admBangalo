@@ -7,6 +7,7 @@ export { CommissionList } from "./components/commission-list";
 export {
   commissionOf,
   findBrokerByName,
+  guestShapedPlan,
   totalCommissions,
   type Broker,
   type Commission,
@@ -15,6 +16,7 @@ export {
   countReservationsByBroker,
   getBroker,
   listBrokers,
+  listCommissionInstallments,
   listPaidCommissions,
   listPendingCommissions,
   type CommissionRow,
