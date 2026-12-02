@@ -14,6 +14,7 @@ type SiteReader = PublicDbClient | DbClient;
 
 export type SiteSettingsRow = Tables<"site_settings">;
 export type SitePhotoRow = Tables<"site_photos">;
+export type SiteFaqRow = Tables<"site_faqs">;
 
 /** Dados da página (JSON cru de public_site) ou null se desligada/inexistente. */
 export async function fetchPublicSite(
@@ -63,6 +64,53 @@ export function createSiteRepository(db: DbClient) {
     async upsertSettings(input: TablesInsert<"site_settings">): Promise<void> {
       const result = await db.from("site_settings").upsert(input, { onConflict: "owner_id" });
       assertMutation(result, "Não foi possível salvar a página do site.");
+    },
+
+    /**
+     * Grava só os campos informados da configuração (comodidades, regras, anfitriã, extras).
+     * A linha nasce no cartão de contato; sem ela, não há onde gravar.
+     */
+    async updateSettings(ownerId: string, input: TablesUpdate<"site_settings">): Promise<void> {
+      const result = await db
+        .from("site_settings")
+        .update(input)
+        .eq("owner_id", ownerId)
+        .select("owner_id");
+      assertMutation(result, "Não foi possível salvar a página do site.");
+      if (!result.data || result.data.length === 0) {
+        throw new MutationError("Salve primeiro o contato da página, no começo desta tela.");
+      }
+    },
+
+    async listFaqs(): Promise<SiteFaqRow[]> {
+      const result = await db.from("site_faqs").select("*").order("position").order("created_at");
+      return unwrapList(result, "Listar as perguntas frequentes");
+    },
+
+    async insertFaq(input: TablesInsert<"site_faqs">): Promise<void> {
+      const result = await db.from("site_faqs").insert(input);
+      assertMutation(result, "Não foi possível salvar a pergunta.");
+    },
+
+    async updateFaq(id: string, input: TablesUpdate<"site_faqs">): Promise<void> {
+      const result = await db.from("site_faqs").update(input).eq("id", id).select("id");
+      assertMutation(result, "Não foi possível salvar a pergunta.");
+      if (!result.data || result.data.length === 0) {
+        throw new MutationError("Pergunta não encontrada.");
+      }
+    },
+
+    async deleteFaq(id: string): Promise<void> {
+      const result = await db.from("site_faqs").delete().eq("id", id);
+      assertMutation(result, "Não foi possível remover a pergunta.");
+    },
+
+    /** Grava a ordem (position = índice) das perguntas informadas. */
+    async reorderFaqs(ids: string[]): Promise<void> {
+      for (const [index, id] of ids.entries()) {
+        const result = await db.from("site_faqs").update({ position: index }).eq("id", id);
+        assertMutation(result, "Não foi possível mudar a ordem das perguntas.");
+      }
     },
 
     async listPhotos(): Promise<SitePhotoRow[]> {

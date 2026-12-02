@@ -81,9 +81,23 @@ export interface SiteData {
   whatsappPhone: string | null;
   addressLine: string | null;
   mapsQuery: string | null;
+  /** Estadia mínima geral, em noites (as temporadas podem pedir mais). */
+  minNights: number;
+  /** "a combinar": linha "Energia" na estimativa. Null = não mostra. */
+  energyNote: string | null;
+  /** https://www.instagram.com/usuario/ */
+  instagramUrl: string | null;
+  host: SiteHost | null;
+  amenities: SiteAmenity[];
+  houseRules: SiteHouseRule[];
+  faqs: SiteFaq[];
   chalets: SiteChalet[];
+  /** Todas as fotos da página, na ordem da dona (para a galeria em tela cheia). */
+  photos: SitePhoto[];
   hero: SitePhoto | null;
   gallery: SitePhoto[];
+  /** Até 6 fotos da faixa do Instagram. */
+  instagramPhotos: SitePhoto[];
   packages: SitePackage[];
   fees: SiteFee[];
 }
