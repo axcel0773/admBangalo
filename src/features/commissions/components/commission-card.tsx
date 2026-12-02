@@ -28,7 +28,7 @@ import {
   type Broker,
   type Commission,
   type CommissionInstallment,
-  type PlanRow,
+  type GuestMoneyStep,
 } from "../domain";
 import { AddCommission, CommissionEditForm } from "./commission-forms";
 import { CommissionPlanEditor, InstallmentReceiptForm, PayInstallment } from "./commission-installments";
@@ -45,8 +45,8 @@ interface CommissionCardProps {
   today: string;
   /** Parcelas da comissão (pagas e a pagar). */
   installments: CommissionInstallment[];
-  /** "Igual ao hóspede", calculado a partir dos pagamentos e das datas do hóspede. */
-  guestPlan: PlanRow[];
+  /** Dinheiro do hóspede (pagamentos e o que falta), base do "Igual ao hóspede". */
+  guest: { lodging: number; steps: GuestMoneyStep[] };
   checkIn: string;
   ownerId: string;
 }
@@ -69,7 +69,7 @@ export function CommissionCard({
   brokers,
   today,
   installments,
-  guestPlan,
+  guest,
   checkIn,
   ownerId,
 }: CommissionCardProps) {
@@ -289,7 +289,6 @@ export function CommissionCard({
         })}
       </ul>
 
-      {totals.open > 0 ? (
       <div className="mb-3">
         <CommissionPlanEditor
           action={saveCommissionPlan.bind(null, reservationId)}
@@ -297,14 +296,20 @@ export function CommissionCard({
           paid={totals.paid}
           paidCount={installments.filter((item) => item.paidOn).length}
           current={installments.filter((item) => !item.paidOn).map((item) => ({ amount: item.amount, dueDate: item.dueDate }))}
-          guestPlan={guestPlan}
+          guest={guest}
+          lastPaid={(() => {
+            const paidItems = installments.filter((item) => item.paidOn);
+            const last = paidItems.at(-1);
+            if (!last) return null;
+            const index = installments.indexOf(last);
+            return { id: last.id, amount: last.amount, label: single ? "parcela única" : `${index + 1}ª parcela` };
+          })()}
           checkIn={checkIn}
           today={today}
           brokerFirstName={firstName}
           firstTime={single}
         />
       </div>
-      ) : null}
 
       {whatsapp ? (
         <a
