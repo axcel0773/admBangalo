@@ -235,6 +235,7 @@ export function CommissionCard({
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">{title}</span>
                     <span className="text-ink-muted block text-xs">
+                      <span className="text-ink font-semibold md:hidden">{formatCurrency(item.amount)} · </span>
                       paga em {formatShortDate(item.paidOn)}
                       {item.method ? ` · ${PAYMENT_METHOD_LABELS[item.method]}` : ""}
                     </span>
@@ -250,7 +251,7 @@ export function CommissionCard({
                       </a>
                     ) : null}
                   </span>
-                  <Money value={item.amount} className="text-[15px] font-bold" />
+                  <Money value={item.amount} className="hidden text-[15px] font-bold md:block" />
                 </InlineEdit>
               </li>
             );
@@ -288,6 +289,7 @@ export function CommissionCard({
         })}
       </ul>
 
+      {totals.open > 0 ? (
       <div className="mb-3">
         <CommissionPlanEditor
           action={saveCommissionPlan.bind(null, reservationId)}
@@ -302,6 +304,7 @@ export function CommissionCard({
           firstTime={single}
         />
       </div>
+      ) : null}
 
       {whatsapp ? (
         <a
