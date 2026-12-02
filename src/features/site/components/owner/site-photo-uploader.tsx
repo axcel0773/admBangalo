@@ -135,6 +135,11 @@ export function SitePhotoUploader({ ownerId, chaletOptions }: SitePhotoUploaderP
             label="Mostrar na galeria"
             description="O mosaico “Por dentro” mostra até 4 fotos."
           />
+          <SwitchField
+            name="in_instagram"
+            label="Mostrar no Instagram"
+            description="Só as 6 primeiras fotos marcadas aparecem na faixa do Instagram."
+          />
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy}>
               {busy ? "Enviando…" : "Salvar foto"}

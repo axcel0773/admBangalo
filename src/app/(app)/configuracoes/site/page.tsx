@@ -4,7 +4,16 @@ import { routes } from "@/components/layout/navigation";
 import { PageBody, PageHeader } from "@/components/layout/page-header";
 import { requireOwner } from "@/features/auth/session";
 import { listChalets } from "@/features/chalets";
-import { getOwnerSite, SitePhotosCard, SiteSettingsForm } from "@/features/site";
+import {
+  getOwnerSite,
+  SiteAmenitiesCard,
+  SiteExtrasForm,
+  SiteFaqsCard,
+  SiteHostCard,
+  SiteHouseRulesCard,
+  SitePhotosCard,
+  SiteSettingsForm,
+} from "@/features/site";
 import { siteOrigin, siteSlug } from "@/lib/site-env";
 
 export const metadata: Metadata = { title: "Página do site" };
@@ -35,6 +44,25 @@ export default async function SiteSettingsPage() {
             whatsappPhone: settings?.whatsapp_phone ?? null,
             addressLine: settings?.address_line ?? null,
             mapsQuery: settings?.maps_query ?? null,
+          }}
+        />
+        <SiteExtrasForm
+          extras={{
+            minNights: settings?.min_nights ?? 2,
+            energyNote: settings?.energy_note ?? null,
+            instagramUrl: settings?.instagram_url ?? null,
+          }}
+        />
+        <SiteAmenitiesCard amenities={site.amenities} />
+        <SiteHouseRulesCard rules={site.houseRules} />
+        <SiteFaqsCard faqs={site.faqs} />
+        <SiteHostCard
+          ownerId={owner.id}
+          host={{
+            name: settings?.host_name ?? null,
+            story: settings?.host_story ?? null,
+            quote: settings?.host_quote ?? null,
+            photoUrl: site.hostPhotoUrl,
           }}
         />
         <SitePhotosCard

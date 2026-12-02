@@ -25,7 +25,8 @@ export function SitePhotosCard({ ownerId, photos, chalets }: SitePhotosCardProps
       <div className="flex flex-col gap-5">
         <p className="text-ink-muted m-0 text-sm">
           A foto marcada como capa aparece no topo. As fotos de um bangalô aparecem junto dele, e as
-          marcadas para a galeria vão para o mosaico “Por dentro”.
+          marcadas para a galeria vão para o mosaico “Por dentro”. As marcadas para o Instagram (até
+          6) vão para a faixa “Viva antes de chegar”.
         </p>
         <SitePhotoUploader ownerId={ownerId} chaletOptions={chaletOptions} />
         {groups.length === 0 ? (

@@ -109,6 +109,12 @@ export function SitePhotoItem({ photo, chaletOptions, first, last }: SitePhotoIt
             label="Mostrar na galeria"
             defaultChecked={checkedOf(state, "in_gallery", photo.inGallery)}
           />
+          <SwitchField
+            name="in_instagram"
+            label="Mostrar no Instagram"
+            description="Só as 6 primeiras fotos marcadas aparecem na faixa do Instagram."
+            defaultChecked={checkedOf(state, "in_instagram", photo.inInstagram)}
+          />
           <div className="flex flex-wrap items-center gap-3">
             <SubmitButton size="sm" variant="secondary">
               Salvar foto
