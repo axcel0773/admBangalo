@@ -7,6 +7,7 @@ import type {
   AgendaEvent,
   ChaletOverview,
   ChaletRow,
+  CommissionDueRow,
   DashboardData,
   DashboardSummary,
   PaymentRow,
@@ -201,6 +202,7 @@ export function buildDashboard(input: {
   receivablesLimit?: number;
   guestCount?: number;
   quotes?: QuoteRow[];
+  commissions?: CommissionDueRow[];
 }): DashboardData {
   const { today, chalets, monthStays, openBalances, monthPayments, upcoming, schedules } = input;
 
@@ -215,6 +217,7 @@ export function buildDashboard(input: {
       receivables: buildReceivables(openBalances, today, schedules),
       stays: [...monthStays, ...upcoming],
       quotes: input.quotes ?? [],
+      commissions: input.commissions ?? [],
     }),
     // No Painel, só o que precisa ser cobrado logo (atrasado ou vence em até 7 dias);
     // o total de tudo fica no cartão "A receber" e na tela própria.

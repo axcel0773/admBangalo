@@ -1,10 +1,11 @@
 import "server-only";
 
 import type { IsoDate } from "@/lib/dates";
+import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { createCommissionsRepository, type CommissionRow } from "./data/commissions.repository";
-import type { Broker } from "./domain";
+import type { Broker, CommissionInstallment } from "./domain";
 
 export type { CommissionRow };
 
@@ -34,4 +35,10 @@ export async function listPaidCommissions(from: IsoDate, to: IsoDate): Promise<C
 /** Comissões ainda a pagar, de qualquer mês. */
 export async function listPendingCommissions(): Promise<CommissionRow[]> {
   return (await commissionsRepository()).listPending();
+}
+
+/** Parcelas da comissão de uma reserva (com link do comprovante). */
+export async function listCommissionInstallments(reservationId: string): Promise<CommissionInstallment[]> {
+  if (!isUuid(reservationId)) return [];
+  return (await commissionsRepository()).listInstallments(reservationId);
 }

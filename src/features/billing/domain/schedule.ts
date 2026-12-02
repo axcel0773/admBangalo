@@ -205,3 +205,24 @@ export function pendingRows(input: {
   }
   return rows;
 }
+
+/**
+ * O dinheiro do hóspede em ordem de data: o que já entrou (pagamentos, com devoluções
+ * descontadas) e o que falta (as linhas de "Falta receber"). Base do "Igual ao hóspede"
+ * das parcelas da comissão.
+ */
+export function guestMoneySteps(input: {
+  payments: { amount: number; kind: string; paid_at: IsoDate }[];
+  schedule: InstallmentProgress[];
+  balance: number;
+  paid: number;
+  checkIn: IsoDate;
+  today: IsoDate;
+}): { date: IsoDate; amount: number }[] {
+  const received = input.payments.map((payment) => ({
+    date: payment.paid_at,
+    amount: payment.kind === "refund" ? -payment.amount : payment.amount,
+  }));
+  const pending = pendingRows(input).map((row) => ({ date: row.due_date, amount: row.amount }));
+  return [...received, ...pending].sort((a, b) => a.date.localeCompare(b.date));
+}

@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { routes } from "@/components/layout/navigation";
+import { requireOwner } from "@/features/auth/session";
+import { isOwnReceiptPath } from "@/features/billing/domain/receipts";
 import { attempt } from "@/lib/actions";
+import { formatCurrency } from "@/lib/format";
 import {
   errorFormState,
   formDataToObject,
@@ -16,7 +19,13 @@ import { assertIds, INVALID_ID_MESSAGE, isUuid } from "@/lib/ids";
 import { MutationError } from "@/lib/supabase/errors";
 
 import { findBrokerByName } from "./domain";
-import { brokerSchema, commissionPaymentSchema, commissionSchema } from "./schemas";
+import {
+  brokerSchema,
+  commissionPlanSchema,
+  commissionSchema,
+  installmentPaymentSchema,
+  installmentReceiptSchema,
+} from "./schemas";
 import { commissionsRepository } from "./services";
 
 /** A comissão aparece na reserva, nas despesas e no lucro do Financeiro. */
@@ -55,29 +64,76 @@ export async function saveCommission(
   );
 }
 
-/** Marca a comissão como paga (data e forma). Use com `.bind(null, reservationId)`. */
-export async function payCommission(
+/** Salva as parcelas que faltam pagar. Use com `.bind(null, reservationId)`. */
+export async function saveCommissionPlan(
   reservationId: string,
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
   if (!isUuid(reservationId)) return errorFormState(INVALID_ID_MESSAGE, formData);
-  const parsed = commissionPaymentSchema.safeParse(formDataToObject(formData));
+  const parsed = commissionPlanSchema.safeParse(formDataToObject(formData));
   if (!parsed.success) return invalidFormState(parsed.error, formData);
+  const count = parsed.data.rows.length;
   return run(
     formData,
-    async () => (await commissionsRepository()).markPaid(reservationId, parsed.data),
-    "Comissão paga.",
+    async () => (await commissionsRepository()).replaceOpen(reservationId, parsed.data.rows),
+    count === 1 ? "Parcela da comissão salva." : `${count} parcelas da comissão salvas.`,
   );
 }
 
-/** Volta a comissão para "a pagar". Use com `.bind(null, reservationId)`. */
-export async function unpayCommission(reservationId: string): Promise<FormState> {
+/** "Paguei" uma parcela (valor, data, forma e comprovante). Use com `.bind(null, reservationId)`. */
+export async function payCommissionInstallment(
+  reservationId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!isUuid(reservationId)) return errorFormState(INVALID_ID_MESSAGE, formData);
+  const parsed = installmentPaymentSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return invalidFormState(parsed.error, formData);
+  if (parsed.data.receipt_path) {
+    const owner = await requireOwner();
+    if (!isOwnReceiptPath(parsed.data.receipt_path, owner.id, reservationId)) {
+      return errorFormState("Comprovante inválido. Envie o arquivo de novo.", formData);
+    }
+  }
+  return run(
+    formData,
+    async () => (await commissionsRepository()).payInstallment(reservationId, parsed.data),
+    `Parcela de ${formatCurrency(parsed.data.amount)} paga.`,
+  );
+}
+
+/** Volta uma parcela para "a pagar". Use com `.bind(null, reservationId, installmentId)`. */
+export async function unpayCommissionInstallment(reservationId: string, installmentId: string): Promise<FormState> {
   return attempt(async () => {
-    assertIds(reservationId);
-    await (await commissionsRepository()).markUnpaid(reservationId);
+    assertIds(reservationId, installmentId);
+    await (await commissionsRepository()).unpayInstallment(reservationId, installmentId);
     refresh();
   });
+}
+
+/** Anexa, troca ou tira o comprovante de uma parcela paga. Use com `.bind(null, reservationId)`. */
+export async function saveCommissionInstallmentReceipt(
+  reservationId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!isUuid(reservationId)) return errorFormState(INVALID_ID_MESSAGE, formData);
+  const parsed = installmentReceiptSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return invalidFormState(parsed.error, formData);
+  const { installment_id: id, new_receipt_path: next, remove_receipt: remove } = parsed.data;
+  if (next) {
+    const owner = await requireOwner();
+    if (!isOwnReceiptPath(next, owner.id, reservationId)) {
+      return errorFormState("Comprovante inválido. Envie o arquivo de novo.", formData);
+    }
+  }
+  if (!next && !remove) return { status: "success", message: "Nada mudou." };
+  return run(
+    formData,
+    async () => (await commissionsRepository()).setInstallmentReceipt(reservationId, id, next ?? null),
+    next ? "Comprovante anexado." : "Comprovante removido.",
+  );
 }
 
 /** Tira a comissão da reserva. Use com `.bind(null, reservationId)`. */

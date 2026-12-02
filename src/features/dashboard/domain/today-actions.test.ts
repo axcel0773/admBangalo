@@ -108,3 +108,23 @@ describe("ações de hoje", () => {
     expect(run({ stays: [stay({ status: "cancelled" })] })).toEqual([]);
   });
 });
+
+describe("parcelas de comissão no Painel", () => {
+  it("avisa a parcela que vence hoje e a vencida; ignora a futura", () => {
+    const actions = buildTodayActions({
+      today: "2026-12-29",
+      receivables: [],
+      stays: [],
+      quotes: [],
+      commissions: [
+        { reservation_id: "r1", broker_name: "Débora Souza", guest_name: "Zelicássio", amount: 300, due_date: "2026-12-29" },
+        { reservation_id: "r2", broker_name: "Carlos", guest_name: "Ana", amount: 150, due_date: "2026-12-20" },
+        { reservation_id: "r3", broker_name: "Rita", guest_name: "Bia", amount: 90, due_date: "2027-01-05" },
+      ],
+    });
+    expect(actions.map((action) => action.title.replace(/\s/g, " "))).toEqual([
+      "Parcela de Carlos venceu · R$ 150,00",
+      "Parcela de Débora vence hoje · R$ 300,00",
+    ]);
+  });
+});

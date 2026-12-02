@@ -98,7 +98,16 @@ export interface DashboardSummary {
   guestsToday: number;
 }
 
-export type TodayActionType = "overdue-balance" | "arrival-unpaid" | "quote-expiring";
+export type TodayActionType = "overdue-balance" | "arrival-unpaid" | "quote-expiring" | "commission-due";
+
+/** Parcela de comissão a pagar que já venceu ou vence hoje. */
+export interface CommissionDueRow {
+  reservation_id: string;
+  broker_name: string;
+  guest_name: string;
+  amount: number;
+  due_date: IsoDate;
+}
 
 /** Algo que precisa de atenção hoje; o `target` diz para onde o toque leva. */
 export interface TodayAction {

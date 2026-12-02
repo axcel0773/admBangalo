@@ -1,16 +1,12 @@
 "use client";
 
-import { Check, HandCoins, Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
-import { FieldRow } from "@/components/ui/form-layout";
 import { useCloseInlineEdit } from "@/components/ui/inline-edit";
-import { SelectField } from "@/components/ui/select-field";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { PAYMENT_METHOD_LABELS } from "@/features/billing/domain/payments";
 import { fieldError, idleFormState, valueOf, type FormState } from "@/lib/forms";
 import { formatMoneyInput } from "@/lib/format";
 
@@ -18,11 +14,6 @@ import { phoneForBrokerName, type Broker } from "../domain";
 import { BrokerNameField, BrokerPhoneField, CommissionAmountField } from "./commission-fields";
 
 type Action = (state: FormState, formData: FormData) => Promise<FormState>;
-
-const METHOD_OPTIONS = Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => ({
-  value,
-  label,
-}));
 
 /** Fecha o painel quando a ação devolve sucesso (uma vez por resposta). */
 function useCloseOnSuccess(state: FormState, close: () => void) {
@@ -156,59 +147,5 @@ export function AddCommission({
         onClose={() => setOpen(false)}
       />
     </div>
-  );
-}
-
-/** "Marcar como paga": abre data e forma do pagamento. */
-export function PayCommission({ action, today }: { action: Action; today: string }) {
-  const [open, setOpen] = useState(false);
-  const [state, formAction] = useActionState(action, idleFormState);
-  useCloseOnSuccess(state, () => setOpen(false));
-
-  if (!open) {
-    return (
-      <Button block onClick={() => setOpen(true)}>
-        <HandCoins aria-hidden="true" />
-        Marcar como paga
-      </Button>
-    );
-  }
-
-  return (
-    <form
-      action={formAction}
-      className="animate-expand bg-canvas flex origin-top flex-col gap-3 rounded-2xl p-3"
-      noValidate
-    >
-      <p className="text-ink-muted text-xs font-semibold">Pagamento da comissão</p>
-      <FormAlert state={state} />
-      <FieldRow>
-        <Field
-          label="Paga em"
-          name="paid_on"
-          type="date"
-          defaultValue={valueOf(state, "paid_on", today)}
-          max={today}
-          required
-          error={fieldError(state, "paid_on")}
-        />
-        <SelectField
-          label="Forma"
-          name="method"
-          options={METHOD_OPTIONS}
-          defaultValue={valueOf(state, "method", "pix")}
-          error={fieldError(state, "method")}
-        />
-      </FieldRow>
-      <div className="flex gap-2">
-        <Button variant="secondary" className="flex-1" onClick={() => setOpen(false)}>
-          Cancelar
-        </Button>
-        <SubmitButton className="flex-1" pendingLabel="Salvando…">
-          <Check aria-hidden="true" />
-          Confirmar
-        </SubmitButton>
-      </div>
-    </form>
   );
 }

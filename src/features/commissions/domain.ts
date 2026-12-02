@@ -89,3 +89,117 @@ export function totalCommissions(rows: { commission_amount: number | null }[]): 
   const cents = rows.reduce((sum, row) => sum + Math.round((row.commission_amount ?? 0) * 100), 0);
   return cents / 100;
 }
+
+/* ---------- Parcelas da comissão ---------- */
+
+/** Uma parcela da comissão (paga ou a pagar). */
+export interface CommissionInstallment {
+  id: string;
+  position: number;
+  amount: number;
+  dueDate: string;
+  /** Data em que foi paga; vazio = a pagar. */
+  paidOn: string | null;
+  method: Enums<"payment_method"> | null;
+  receiptPath: string | null;
+  /** Link temporário do comprovante. */
+  receiptUrl: string | null;
+}
+
+const cents = (value: number) => Math.round(value * 100);
+const fromCents = (value: number) => value / 100;
+
+/** Quanto da comissão já foi pago e quanto falta (e se as parcelas somam a comissão). */
+export function installmentTotals(total: number, items: Pick<CommissionInstallment, "amount" | "paidOn">[]) {
+  const paid = items.filter((item) => item.paidOn).reduce((sum, item) => sum + cents(item.amount), 0);
+  const all = items.reduce((sum, item) => sum + cents(item.amount), 0);
+  return {
+    paid: fromCents(paid),
+    open: fromCents(Math.max(cents(total) - paid, 0)),
+    /** Diferença entre a comissão e a soma das parcelas (0 = bate). */
+    gap: fromCents(cents(total) - all),
+  };
+}
+
+/** Linha do plano de parcelas (as que faltam pagar). */
+export interface PlanRow {
+  amount: number;
+  dueDate: string;
+}
+
+/** Dinheiro do hóspede: o que já entrou e o que falta, com a data de cada parte. */
+export interface GuestMoneyStep {
+  date: string;
+  amount: number;
+}
+
+/**
+ * "Igual ao hóspede": a corretora recebe a mesma parte da comissão que o hóspede já pagou da
+ * hospedagem. O que o hóspede paga vai primeiro para a hospedagem; taxas ficam por último.
+ * Ex.: hospedagem 6.000, sinal 3.000 (50%) → 300 de 600; o resto na chegada → os outros 300.
+ * O que já foi pago à corretora (`alreadyPaid`) sai das primeiras partes.
+ */
+export function guestShapedPlan(input: {
+  commission: number;
+  lodging: number;
+  steps: GuestMoneyStep[];
+  alreadyPaid: number;
+  fallbackDate: string;
+}): PlanRow[] {
+  const total = cents(input.commission);
+  const open = total - cents(input.alreadyPaid);
+  if (open <= 0) return [];
+  const lodging = cents(input.lodging);
+  const steps = [...input.steps].filter((step) => step.amount > 0).sort((a, b) => a.date.localeCompare(b.date));
+  if (lodging <= 0 || steps.length === 0) return [{ amount: fromCents(open), dueDate: input.fallbackDate }];
+
+  const rows: { amount: number; dueDate: string }[] = [];
+  let guestCum = 0;
+  let commissionCum = 0;
+  for (const step of steps) {
+    guestCum += cents(step.amount);
+    const share = Math.min(guestCum, lodging) / lodging;
+    // Reais inteiros, menos quando a hospedagem fecha (aí vai o valor exato).
+    const target = share >= 1 ? total : Math.round((total * share) / 100) * 100;
+    const part = Math.min(target, total) - commissionCum;
+    if (part > 0) {
+      const last = rows.at(-1);
+      if (last && last.dueDate === step.date) last.amount += part;
+      else rows.push({ amount: part, dueDate: step.date });
+      commissionCum += part;
+    }
+  }
+  if (commissionCum < total) rows.push({ amount: total - commissionCum, dueDate: steps.at(-1)!.date });
+
+  // Tira das primeiras parcelas o que já foi pago.
+  let paid = cents(input.alreadyPaid);
+  const result: PlanRow[] = [];
+  for (const row of rows) {
+    const take = Math.min(paid, row.amount);
+    paid -= take;
+    if (row.amount - take > 0) result.push({ amount: fromCents(row.amount - take), dueDate: row.dueDate });
+  }
+  return result;
+}
+
+/** Divide o que falta em `count` parcelas (reais inteiros; a primeira leva o resto), da 1ª data à última. */
+export function evenPlan(open: number, count: number, firstDate: string, lastDate: string): PlanRow[] {
+  const total = cents(open);
+  if (total <= 0 || count < 1) return [];
+  const base = Math.floor(total / count / 100) * 100;
+  const span = Math.max(daysBetweenIso(firstDate, lastDate), 0);
+  return Array.from({ length: count }, (_, index) => ({
+    amount: fromCents(index === 0 ? total - base * (count - 1) : base),
+    dueDate: count === 1 ? lastDate : addDaysIso(firstDate, Math.round((span * index) / (count - 1))),
+  }));
+}
+
+function addDaysIso(date: string, days: number): string {
+  const value = new Date(`${date}T00:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
+
+function daysBetweenIso(start: string, end: string): number {
+  return Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000);
+}

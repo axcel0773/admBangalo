@@ -33,7 +33,7 @@ export function CommissionList({ title, titleId, rows, kind, description }: Comm
               : `${row.guest_name} · entrada ${formatShortDate(row.check_in)}`;
           return (
             <ListRow
-              key={row.id}
+              key={(row as { installment_id?: string }).installment_id ?? row.id}
               href={paths.reservation(row.id)}
               leading={<Avatar name={broker} size="sm" />}
               title={broker}

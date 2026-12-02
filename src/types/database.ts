@@ -334,6 +334,32 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["brokers"]["Insert"]>;
         Relationships: [];
       };
+      commission_installments: {
+        Row: {
+          id: string;
+          owner_id: string;
+          reservation_id: string;
+          position: number;
+          amount: number;
+          due_date: string;
+          paid_on: string | null;
+          method: Database["public"]["Enums"]["payment_method"] | null;
+          receipt_path: string | null;
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          owner_id?: string;
+          reservation_id: string;
+          position: number;
+          amount: number;
+          due_date: string;
+          paid_on?: string | null;
+          method?: Database["public"]["Enums"]["payment_method"] | null;
+          receipt_path?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["commission_installments"]["Insert"]>;
+        Relationships: [];
+      };
       reservations: {
         Row: {
           id: string;
