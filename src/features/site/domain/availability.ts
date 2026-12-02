@@ -1,4 +1,4 @@
-import { addDays, type IsoDate } from "@/lib/dates";
+import { addDays, daysBetween, type IsoDate } from "@/lib/dates";
 
 import type { BusyRange, DayState, StaySelection } from "./types";
 
@@ -30,24 +30,39 @@ export function canStay(checkIn: IsoDate, checkOut: IsoDate, busy: Set<IsoDate>)
   return true;
 }
 
-/** Novo estado do calendário depois de um clique no dia. */
+/** Aviso depois de um clique: a saída escolhida deixa a estadia abaixo do mínimo. */
+export type SelectionWarning = "min-nights" | null;
+
+export interface SelectionResult {
+  selection: StaySelection;
+  warning: SelectionWarning;
+}
+
+/**
+ * Novo estado do calendário depois de um clique no dia. Com entrada escolhida, uma saída que
+ * dê menos noites que o mínimo geral NÃO é aceita: a entrada continua e vem o aviso "min-nights".
+ */
 export function nextSelection(
   state: StaySelection,
   clickedDay: IsoDate,
   busy: Set<IsoDate>,
   today: IsoDate,
-): StaySelection {
-  if (clickedDay < today) return state;
+  minNights = 1,
+): SelectionResult {
+  if (clickedDay < today) return { selection: state, warning: null };
 
   const startOver: StaySelection = isNightFree(clickedDay, busy)
     ? { checkIn: clickedDay, checkOut: null }
     : state;
 
-  if (!state.checkIn || state.checkOut) return startOver;
+  if (!state.checkIn || state.checkOut) return { selection: startOver, warning: null };
   if (clickedDay > state.checkIn && canStay(state.checkIn, clickedDay, busy)) {
-    return { checkIn: state.checkIn, checkOut: clickedDay };
+    if (daysBetween(state.checkIn, clickedDay) < minNights) {
+      return { selection: state, warning: "min-nights" };
+    }
+    return { selection: { checkIn: state.checkIn, checkOut: clickedDay }, warning: null };
   }
-  return startOver;
+  return { selection: startOver, warning: null };
 }
 
 /** Como o dia aparece no calendário. */

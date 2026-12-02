@@ -26,7 +26,7 @@ export interface StayEstimate {
   /** Taxas medidas (energia): "cobrada pelo consumo", fora do total. */
   pendingCharges: string[];
   total: number;
-  /** Maior estadia mínima das temporadas tocadas (1 se nenhuma). */
+  /** Maior valor entre o mínimo geral da página e o das temporadas tocadas. */
   minNights: number;
   belowMinNights: boolean;
   /** Pacote com o mesmo número de noites (só informativo). */
@@ -44,6 +44,8 @@ export function estimateStay(input: {
   guests: number;
   fees: SiteFee[];
   packages: SitePackage[];
+  /** Estadia mínima geral da página (padrão 1). */
+  minNights?: number;
 }): StayEstimate | null {
   const { chalet, checkIn, checkOut } = input;
   const breakdown = nightlyBreakdown({
@@ -63,7 +65,7 @@ export function estimateStay(input: {
     stay,
   );
 
-  let minNights = 1;
+  let minNights = Math.max(1, input.minNights ?? 1);
   for (let index = 0; index < nights; index++) {
     const season = seasonFor(addDays(checkIn, index), chalet.seasons);
     if (season) minNights = Math.max(minNights, season.min_nights);

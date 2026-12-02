@@ -52,20 +52,20 @@ describe("clique no calendário", () => {
   const empty = { checkIn: null, checkOut: null };
 
   it("dia passado não faz nada", () => {
-    expect(nextSelection(empty, "2026-11-30", busy, TODAY)).toEqual(empty);
+    expect(nextSelection(empty, "2026-11-30", busy, TODAY).selection).toEqual(empty);
   });
 
   it("sem entrada: dia livre vira a entrada; dia ocupado não faz nada", () => {
-    expect(nextSelection(empty, "2026-12-02", busy, TODAY)).toEqual({
+    expect(nextSelection(empty, "2026-12-02", busy, TODAY).selection).toEqual({
       checkIn: "2026-12-02",
       checkOut: null,
     });
-    expect(nextSelection(empty, "2026-12-06", busy, TODAY)).toEqual(empty);
+    expect(nextSelection(empty, "2026-12-06", busy, TODAY).selection).toEqual(empty);
   });
 
   it("com entrada: dia depois vira a saída quando dá para ficar", () => {
     const state = { checkIn: "2026-12-02", checkOut: null };
-    expect(nextSelection(state, "2026-12-04", busy, TODAY)).toEqual({
+    expect(nextSelection(state, "2026-12-04", busy, TODAY).selection).toEqual({
       checkIn: "2026-12-02",
       checkOut: "2026-12-04",
     });
@@ -74,7 +74,7 @@ describe("clique no calendário", () => {
   it("checkout-only: dia ocupado aceito como saída quando a noite anterior está livre", () => {
     const state = { checkIn: "2026-12-02", checkOut: null };
     expect(dayState("2026-12-05", busy, state, TODAY)).toBe("checkout-only");
-    expect(nextSelection(state, "2026-12-05", busy, TODAY)).toEqual({
+    expect(nextSelection(state, "2026-12-05", busy, TODAY).selection).toEqual({
       checkIn: "2026-12-02",
       checkOut: "2026-12-05",
     });
@@ -82,29 +82,41 @@ describe("clique no calendário", () => {
 
   it("atravessar um dia ocupado vira nova entrada (quando livre)", () => {
     const state = { checkIn: "2026-12-02", checkOut: null };
-    expect(nextSelection(state, "2026-12-12", busy, TODAY)).toEqual({
+    expect(nextSelection(state, "2026-12-12", busy, TODAY).selection).toEqual({
       checkIn: "2026-12-12",
       checkOut: null,
     });
     // ocupado e sem como ser saída: nada muda
-    expect(nextSelection(state, "2026-12-07", busy, TODAY)).toEqual(state);
+    expect(nextSelection(state, "2026-12-07", busy, TODAY).selection).toEqual(state);
   });
 
   it("clique igual ou antes da entrada vira nova entrada", () => {
     const state = { checkIn: "2026-12-03", checkOut: null };
-    expect(nextSelection(state, "2026-12-03", busy, TODAY)).toEqual({
+    expect(nextSelection(state, "2026-12-03", busy, TODAY).selection).toEqual({
       checkIn: "2026-12-03",
       checkOut: null,
     });
-    expect(nextSelection(state, "2026-12-02", busy, TODAY)).toEqual({
+    expect(nextSelection(state, "2026-12-02", busy, TODAY).selection).toEqual({
       checkIn: "2026-12-02",
       checkOut: null,
     });
   });
 
+  it("saída com menos noites que o mínimo: mantém a entrada e avisa", () => {
+    const state = { checkIn: "2026-12-02", checkOut: null };
+    expect(nextSelection(state, "2026-12-03", busy, TODAY, 2)).toEqual({
+      selection: state,
+      warning: "min-nights",
+    });
+    expect(nextSelection(state, "2026-12-04", busy, TODAY, 2)).toEqual({
+      selection: { checkIn: "2026-12-02", checkOut: "2026-12-04" },
+      warning: null,
+    });
+  });
+
   it("com o intervalo completo, o clique recomeça", () => {
     const state = { checkIn: "2026-12-02", checkOut: "2026-12-04" };
-    expect(nextSelection(state, "2026-12-11", busy, TODAY)).toEqual({
+    expect(nextSelection(state, "2026-12-11", busy, TODAY).selection).toEqual({
       checkIn: "2026-12-11",
       checkOut: null,
     });

@@ -1,6 +1,8 @@
 import type { FeeRule, SeasonRate } from "@/features/reservations/domain";
 import type { IsoDate } from "@/lib/dates";
 
+import type { AmenityIconKey } from "./amenity-icons";
+
 /**
  * Dados da página pública (/reservar). Vêm da função public_site do banco, que nunca
  * devolve hóspedes, reservas nem valores de reserva: só o que a dona publicou.
@@ -15,6 +17,8 @@ export interface SitePhoto {
   alt: string;
   isHero: boolean;
   inGallery: boolean;
+  /** Aparece na faixa "No Instagram" (a página mostra até 6). */
+  inInstagram: boolean;
 }
 
 export interface SiteChalet {
@@ -42,6 +46,33 @@ export interface SitePackage {
   name: string;
   nights: number;
   total: number;
+}
+
+/** Comodidade "Em todos os bangalôs": ícone (chave), título e texto curto. */
+export interface SiteAmenity {
+  icon: AmenityIconKey;
+  title: string;
+  text: string;
+}
+
+/** Regra da casa: rótulo ("Pets") e texto. */
+export interface SiteHouseRule {
+  label: string;
+  text: string;
+}
+
+export interface SiteFaq {
+  question: string;
+  answer: string;
+}
+
+/** A anfitriã. Sem história, a seção não aparece; a frase e a foto são opcionais. */
+export interface SiteHost {
+  name: string;
+  /** Parágrafos separados por linha em branco. */
+  story: string;
+  quote: string | null;
+  photo: SitePhoto | null;
 }
 
 export interface SiteData {

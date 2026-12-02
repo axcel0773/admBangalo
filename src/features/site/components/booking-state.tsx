@@ -131,7 +131,7 @@ export function BookingProvider({
       });
     },
     pickDay(day) {
-      const selection = nextSelection(state, day, busy, data.today);
+      const { selection } = nextSelection(state, day, busy, data.today);
       if (selection.checkIn === state.checkIn && selection.checkOut === state.checkOut) return;
       update({ ...state, ...selection });
     },

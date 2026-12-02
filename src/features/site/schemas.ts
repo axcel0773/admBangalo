@@ -90,6 +90,7 @@ const photoSchema = z
     alt: z.string().trim().min(1),
     is_hero: z.boolean().catch(false),
     in_gallery: z.boolean().catch(false),
+    in_instagram: z.boolean().catch(false),
   })
   .transform((row) => ({
     path: row.path,
@@ -98,6 +99,7 @@ const photoSchema = z
     alt: row.alt,
     isHero: row.is_hero,
     inGallery: row.in_gallery,
+    inInstagram: row.in_instagram,
   }));
 
 const packageSchema = z.object({
