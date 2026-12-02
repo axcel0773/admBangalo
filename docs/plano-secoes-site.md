@@ -11,7 +11,7 @@
 - ✅ Etapa 4: componentes públicos novos
 - ✅ Etapa 5: ajustes nos componentes existentes
 - ✅ Etapa 6: Configurações › Página do site (para a dona)
-- ⬜ Etapa 7: testes, conferência visual e PR
+- ✅ Etapa 7 (sem o item 6: o PR não foi aberto, por ordem do dono): testes, conferência visual e PR
 - ⬜ Etapa 8: conteúdo real e ativação (com o dono). Parcial: só o `supabase/seed-site-secoes.sql` escrito (item 1); falta autorização para aplicar a migração e rodar o seed em produção.
 
 Desvios do plano (o código vence):

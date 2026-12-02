@@ -339,7 +339,8 @@ export type FaqInput = z.output<typeof faqFormSchema>;
 export const hostFormSchema = z
   .object({
     host_name: optionalText(40),
-    host_story: optionalText(1500),
+    // O navegador manda a quebra de linha do textarea como CRLF; o banco guarda só LF.
+    host_story: optionalText(1500).transform((value) => value?.replace(/\r\n?/g, "\n") ?? null),
     host_quote: optionalText(240),
   })
   .refine((value) => !value.host_story || value.host_name, {

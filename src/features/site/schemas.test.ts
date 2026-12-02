@@ -257,5 +257,9 @@ describe("formulários das seções novas", () => {
       host_story: "x",
       host_quote: null,
     });
+    // Quebra de linha do textarea (CRLF) vira LF.
+    expect(
+      hostFormSchema.parse({ host_name: "Cleide", host_story: "um\r\n\r\ndois" }).host_story,
+    ).toBe("um\n\ndois");
   });
 });
