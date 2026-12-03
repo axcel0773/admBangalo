@@ -18,7 +18,10 @@ export const metadata: Metadata = {
  */
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="bg-site-sand text-site-ink min-h-dvh text-[16px] leading-[1.55] [color-scheme:light] lg:text-[17px]">
+    <div
+      data-site-page
+      className="bg-site-sand text-site-ink min-h-dvh text-[16px] leading-[1.55] [color-scheme:light] lg:text-[17px]"
+    >
       {children}
     </div>
   );

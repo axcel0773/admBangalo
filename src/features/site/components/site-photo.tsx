@@ -45,7 +45,11 @@ export function SitePhoto({
           sizes={sizes}
           priority={priority}
           unoptimized
-          className={cn("object-cover", imageClassName)}
+          // Dentro de um botão que abre a galeria (group), a foto aproxima de leve ao passar o mouse.
+          className={cn(
+            "object-cover transition-transform duration-500 ease-(--ease-out-soft) group-hover/foto:scale-[1.04]",
+            imageClassName,
+          )}
         />
       ) : (
         <span className="font-display text-site-muted absolute inset-0 flex items-center justify-center p-4 text-center text-[22px]">

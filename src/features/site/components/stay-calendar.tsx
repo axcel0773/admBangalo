@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { cn } from "@/lib/cn";
-import { addDays, startOfMonth, type IsoDate } from "@/lib/dates";
+import { addDays, daysBetween, startOfMonth, type IsoDate } from "@/lib/dates";
 
 import { dayState, isDayClickable } from "../domain/availability";
 import { monthGrid, monthTitle } from "../domain/calendar";
@@ -30,6 +30,22 @@ const STATE_TEXT: Record<DayState, string> = {
   "selected-middle": "na sua estadia",
   "selected-end": "saída escolhida",
 };
+
+/**
+ * Ao escolher: a entrada e a saída "pulam" (pop) e os dias do meio se preenchem da esquerda
+ * para a direita, um depois do outro. A animação só roda quando o dia muda de estado.
+ */
+const STATE_MOTION: Partial<Record<DayState, string>> = {
+  "selected-start": "motion-safe:animate-pop",
+  "selected-middle": "motion-safe:animate-fill origin-left",
+  "selected-end": "motion-safe:animate-pop",
+};
+
+/** Atraso de cada dia da estadia (30 ms por noite desde a entrada, até 600 ms). */
+function stayDelay(day: IsoDate, checkIn: IsoDate | null): string | undefined {
+  if (!checkIn) return undefined;
+  return `${Math.min(Math.max(daysBetween(checkIn, day), 0), 20) * 30}ms`;
+}
 
 const STATE_CLASSES: Record<DayState, string> = {
   past: "border-transparent text-site-night-line",
@@ -73,7 +89,12 @@ function MonthGrid({
   const titleId = `mes-${month}`;
 
   return (
-    <div className={cn("flex flex-1 flex-col gap-2.5 lg:basis-[260px]", className)}>
+    <div
+      className={cn(
+        "motion-safe:animate-fade flex flex-1 flex-col gap-2.5 lg:basis-[260px]",
+        className,
+      )}
+    >
       <span id={titleId} className="font-display hidden text-[22px] lg:block">
         {monthTitle(month)}
       </span>
@@ -105,12 +126,18 @@ function MonthGrid({
                     aria-pressed={current.startsWith("selected")}
                     data-day={day}
                     data-state={current}
+                    style={
+                      current === "selected-middle" || current === "selected-end"
+                        ? { animationDelay: stayDelay(day, state.checkIn) }
+                        : undefined
+                    }
                     onClick={() => clickable && onPick(day)}
                     onKeyDown={(event) => onKeyDown(event, day)}
                     className={cn(
-                      "focus-visible:outline-site-peach h-[42px] w-full rounded-[10px] border text-[15px]",
-                      clickable ? "cursor-pointer" : "cursor-default",
+                      "focus-visible:outline-site-peach h-[42px] w-full rounded-[10px] border text-[15px] transition-[background-color,border-color,color,transform] duration-200 ease-(--ease-out-soft)",
+                      clickable ? "cursor-pointer active:scale-90" : "cursor-default",
                       STATE_CLASSES[current],
+                      STATE_MOTION[current],
                     )}
                   >
                     {Number(day.slice(8))}
@@ -186,7 +213,7 @@ export function StayCalendar() {
   }
 
   const arrow =
-    "flex size-11 items-center justify-center rounded-full border border-site-night-line text-site-sand disabled:opacity-30 enabled:hover:border-site-sand";
+    "flex size-11 items-center justify-center rounded-full border border-site-night-line text-site-sand transition-[border-color,background-color,transform] duration-200 disabled:opacity-30 enabled:hover:border-site-sand enabled:hover:bg-white/5 enabled:active:scale-90";
 
   return (
     <div className="bg-site-night flex flex-col gap-2.5 rounded-[22px] p-4 lg:flex-[999_1_560px] lg:gap-4 lg:rounded-3xl lg:p-7">
@@ -214,7 +241,9 @@ export function StayCalendar() {
         </button>
       </div>
       <div className="flex gap-7">
+        {/* A chave é o mês: ao trocar de mês, a grade nova entra com um fade curto. */}
         <MonthGrid
+          key={state.month}
           month={state.month}
           focusDay={firstFocus}
           onPick={(day) => {
@@ -226,6 +255,7 @@ export function StayCalendar() {
         />
         {second ? (
           <MonthGrid
+            key={second}
             month={second}
             focusDay={secondFocus}
             onPick={(day) => {

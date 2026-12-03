@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import Image from "next/image";
 import {
   useEffect,
@@ -31,7 +31,7 @@ interface PhotoLightboxProps {
 }
 
 const navButton =
-  "flex shrink-0 items-center justify-center rounded-full text-site-sand focus-visible:outline-site-peach";
+  "flex shrink-0 items-center justify-center rounded-full text-site-sand transition-[background-color,border-color,transform] duration-200 hover:bg-white/10 hover:border-site-sand active:scale-95 focus-visible:outline-site-peach";
 
 /**
  * Galeria em tela cheia. Usa <dialog> com showModal(): o Esc fecha sozinho, o foco fica preso
@@ -93,7 +93,7 @@ export function PhotoLightbox({ title, photos, startIndex, onClose }: PhotoLight
       aria-label={`Fotos: ${title}`}
       onClose={onClose}
       onKeyDown={onKeyDown}
-      className="bg-site-void text-site-sand fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden border-0 p-0 backdrop:bg-black"
+      className="bg-site-void text-site-sand motion-safe:animate-fade backdrop:motion-safe:animate-fade fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden border-0 p-0 backdrop:bg-black"
     >
       <div className="flex h-full flex-col gap-3 pt-3.5 pb-5 lg:gap-[18px] lg:px-10 lg:pt-6 lg:pb-7">
         <div className="flex items-center justify-between px-4 lg:px-0">
@@ -144,7 +144,8 @@ export function PhotoLightbox({ title, photos, startIndex, onClose }: PhotoLight
               priority
               unoptimized
               draggable={false}
-              className="object-contain lg:rounded-[14px]"
+              // A chave muda a cada foto: a nova entra com um fade curto.
+              className="motion-safe:animate-fade object-contain lg:rounded-[14px]"
             />
           </div>
           <button
@@ -181,10 +182,10 @@ export function PhotoLightbox({ title, photos, startIndex, onClose }: PhotoLight
               aria-current={position === index ? "true" : undefined}
               onClick={() => setIndex(position)}
               className={cn(
-                "relative size-14 shrink-0 overflow-hidden rounded-xl border-2 lg:h-16 lg:w-24",
+                "relative size-14 shrink-0 overflow-hidden rounded-xl border-2 transition-[opacity,border-color] duration-200 lg:h-16 lg:w-24",
                 position === index
                   ? "border-site-peach opacity-100"
-                  : "border-transparent opacity-55",
+                  : "border-transparent opacity-55 hover:opacity-90",
               )}
             >
               <Image
@@ -208,6 +209,8 @@ interface LightboxTriggerProps {
   photos: LightboxPhoto[];
   /** Foto em que a galeria abre. */
   index?: number;
+  /** Ícone de ampliar no canto, ao passar o mouse (nas fotos; não no "Ver as N fotos"). */
+  zoomHint?: boolean;
   className?: string;
   "aria-label"?: string;
   children: ReactNode;
@@ -221,6 +224,7 @@ export function LightboxTrigger({
   title,
   photos,
   index = 0,
+  zoomHint = false,
   className,
   children,
   ...rest
@@ -238,9 +242,17 @@ export function LightboxTrigger({
         aria-haspopup="dialog"
         aria-label={rest["aria-label"]}
         onClick={() => setOpen(true)}
-        className={className}
+        className={cn(zoomHint && "group/foto relative", className)}
       >
         {children}
+        {zoomHint ? (
+          <span
+            aria-hidden="true"
+            className="bg-site-ink/70 text-site-sand pointer-events-none absolute top-2.5 right-2.5 flex size-9 scale-90 items-center justify-center rounded-full opacity-0 transition-[opacity,transform] duration-200 group-hover/foto:scale-100 group-hover/foto:opacity-100 group-focus-visible/foto:scale-100 group-focus-visible/foto:opacity-100"
+          >
+            <Maximize2 className="size-4" strokeWidth={2} aria-hidden="true" />
+          </span>
+        ) : null}
       </button>
       {open ? (
         <PhotoLightbox

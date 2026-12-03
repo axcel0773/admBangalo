@@ -55,6 +55,7 @@ function ChaletPhotos({ chalet, allPhotos }: { chalet: SiteChalet; allPhotos: Si
           title={chalet.name}
           photos={gallery}
           index={indexOf(photo)}
+          zoomHint
           aria-label={`Ver a foto em tela cheia: ${photo.alt}`}
           className="focus-visible:outline-site-sea block h-[104px] overflow-hidden rounded-[14px] lg:h-[150px] lg:rounded-[18px]"
         >

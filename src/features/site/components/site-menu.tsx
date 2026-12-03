@@ -18,7 +18,7 @@ export function SiteMenu({ links }: { links: SiteNavLink[] }) {
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((value) => !value)}
-        className="border-site-line bg-site-paper text-site-ink flex size-[46px] items-center justify-center rounded-full border"
+        className="border-site-line bg-site-paper text-site-ink hover:border-site-ink flex size-[46px] items-center justify-center rounded-full border transition-[border-color,transform] duration-200 active:scale-95"
       >
         {open ? (
           <X className="size-5" aria-hidden="true" />
@@ -29,14 +29,14 @@ export function SiteMenu({ links }: { links: SiteNavLink[] }) {
       {open ? (
         <ul
           id={listId}
-          className="border-site-line bg-site-paper shadow-site-bar absolute top-[54px] right-0 z-30 m-0 flex w-56 list-none flex-col rounded-2xl border p-2"
+          className="border-site-line bg-site-paper shadow-site-bar motion-safe:animate-expand absolute top-[54px] right-0 z-30 m-0 flex w-56 origin-top-right list-none flex-col rounded-2xl border p-2"
         >
           {links.map((link) => (
             <li key={link.label}>
               <a
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="text-site-ink hover:bg-site-sand flex min-h-11 items-center rounded-xl px-3 no-underline"
+                className="text-site-ink hover:bg-site-sand flex min-h-11 items-center rounded-xl px-3 no-underline transition-colors duration-150"
               >
                 {link.label}
               </a>

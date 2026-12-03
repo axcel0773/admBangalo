@@ -24,7 +24,7 @@ export function OpenGalleryButton({
       title={title}
       photos={photos}
       className={cn(
-        "bg-site-ink text-site-sand hover:bg-site-night focus-visible:outline-site-sea absolute z-10 inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors lg:gap-2 lg:px-4 lg:text-[14px]",
+        "bg-site-ink text-site-sand hover:bg-site-night focus-visible:outline-site-sea absolute z-10 inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-[background-color,transform] duration-200 hover:-translate-y-0.5 active:scale-[0.97] lg:gap-2 lg:px-4 lg:text-[14px]",
         className,
       )}
     >
