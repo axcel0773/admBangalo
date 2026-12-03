@@ -77,12 +77,15 @@ export function WhatsappIcon({ className }: { className?: string }) {
 
 /** Classes dos botões-pílula da página. */
 export const pill = {
-  base: "inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full px-6 font-semibold no-underline transition-colors focus-visible:outline-site-sea",
-  clay: "bg-site-clay text-site-paper hover:bg-site-clay-ink",
-  ink: "bg-site-ink text-site-sand hover:bg-site-night",
-  outline: "border border-site-ink text-site-ink hover:bg-site-paper",
-  paper: "bg-site-paper text-site-ink hover:bg-white",
-  whatsapp: "bg-whatsapp text-white hover:brightness-90",
+  // Ao passar o mouse, sobe 2 px e ganha sombra; ao tocar, afunda de leve.
+  base: "inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full px-6 font-semibold no-underline transition-[color,background-color,border-color,box-shadow,transform,filter] duration-200 ease-(--ease-out-soft) hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] focus-visible:outline-site-sea",
+  clay: "bg-site-clay text-site-paper hover:bg-site-clay-ink hover:shadow-[0_10px_24px_rgb(192_100_58/0.3)]",
+  ink: "bg-site-ink text-site-sand hover:bg-site-night hover:shadow-[0_10px_24px_rgb(30_42_46/0.25)]",
+  outline:
+    "border border-site-ink text-site-ink hover:bg-site-paper hover:shadow-[0_8px_20px_rgb(30_42_46/0.1)]",
+  paper: "bg-site-paper text-site-ink hover:bg-white hover:shadow-[0_8px_20px_rgb(30_42_46/0.12)]",
+  whatsapp:
+    "bg-whatsapp text-white hover:brightness-90 hover:shadow-[0_10px_24px_rgb(23_122_66/0.3)]",
 };
 
 /** Atributos dos links que abrem fora da página (WhatsApp e Maps). */

@@ -96,6 +96,7 @@
   --animate-pop: pop 260ms var(--ease-out-soft) backwards;
   --animate-fill: fill 700ms var(--ease-out-soft) backwards;
   --animate-slide-up: slide-up 320ms var(--ease-out-soft) backwards;
+  --animate-fade: fade 220ms var(--ease-out-soft) backwards;
 
   @keyframes page-in {
     from {
@@ -128,6 +129,11 @@
   @keyframes slide-up {
     from {
       transform: translateY(100%);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
     }
   }
   @keyframes fill {
@@ -241,6 +247,51 @@
 
   :focus-visible {
     @apply outline-primary outline-2 outline-offset-2;
+  }
+
+  /* O Tailwind 4 deixou os botões com a seta comum: o que é clicável volta a mostrar a mãozinha. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label[for],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/*
+ * Página pública: rolagem suave até as seções (o topo fixo não cobre o título) e cada bloco
+ * sobe de leve ao entrar na tela. Só com a animação ligada à rolagem (navegadores novos) e
+ * para quem não pediu menos movimento; nos demais, tudo aparece parado, como antes.
+ */
+html:has([data-site-page]) {
+  scroll-padding-top: 5.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-site-page]) {
+    scroll-behavior: smooth;
+  }
+  @supports (animation-timeline: view()) {
+    [data-site-page] main > section:not(#topo, [data-no-reveal]) > div > * {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 180px;
+    }
+  }
+}
+
+/* Topo fixo da página pública: ganha sombra assim que a página rola. */
+@supports (animation-timeline: scroll()) {
+  .site-header-shadow {
+    animation: header-shadow linear both;
+    animation-timeline: scroll();
+    animation-range: 0 48px;
+  }
+}
+@keyframes header-shadow {
+  to {
+    box-shadow: 0 8px 24px rgb(30 42 46 / 0.1);
+    border-bottom-color: rgb(217 203 178 / 0.7);
   }
 }
 

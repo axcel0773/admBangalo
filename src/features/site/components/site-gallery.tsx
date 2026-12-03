@@ -59,6 +59,7 @@ export function SiteGallery({
               title={title}
               photos={lightbox}
               index={index}
+              zoomHint
               aria-label={`Ver a foto em tela cheia: ${photo.alt}`}
               className={cn(
                 "focus-visible:outline-site-sea block overflow-hidden rounded-[18px] lg:rounded-[22px]",

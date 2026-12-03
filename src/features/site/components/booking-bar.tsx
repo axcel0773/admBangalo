@@ -23,6 +23,7 @@ export function BookingBar() {
   return (
     <section
       aria-label="Resumo da reserva"
+      data-no-reveal
       className="mx-auto hidden w-full max-w-[1240px] px-10 lg:block"
     >
       <div className="bg-site-paper shadow-site-bar relative -mt-11 flex flex-wrap items-stretch gap-2 rounded-3xl p-[18px]">
@@ -32,7 +33,7 @@ export function BookingBar() {
             type="button"
             onClick={scrollToPlanner}
             className={cn(
-              "bg-site-sand text-site-ink hover:bg-site-line/50 flex flex-col rounded-2xl px-4 py-2.5 text-left",
+              "bg-site-sand text-site-ink hover:bg-site-line/50 flex flex-col rounded-2xl px-4 py-2.5 text-left transition-[background-color,transform] duration-200 active:scale-[0.98]",
               field.grow,
             )}
           >

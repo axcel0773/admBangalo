@@ -56,17 +56,20 @@ export function SiteFaq({
               open={index === 0}
               className="group border-site-line border-b"
             >
-              <summary className="focus-visible:outline-site-sea flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3.5 text-[16px] font-semibold lg:min-h-16 lg:py-4 lg:text-[18px] [&::-webkit-details-marker]:hidden">
-                <span>{faq.question}</span>
+              <summary className="group/pergunta focus-visible:outline-site-sea flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3.5 text-[16px] font-semibold lg:min-h-16 lg:py-4 lg:text-[18px] [&::-webkit-details-marker]:hidden">
+                <span className="group-hover/pergunta:text-site-sea transition-colors duration-200">
+                  {faq.question}
+                </span>
+                {/* "+" que gira e vira "−" ao abrir: o traço vertical encolhe até sumir. */}
                 <span
                   aria-hidden="true"
-                  className="border-site-line text-site-clay flex size-[30px] shrink-0 items-center justify-center rounded-full border text-[20px] leading-none font-normal lg:size-8"
+                  className="border-site-line text-site-clay group-hover/pergunta:border-site-clay relative flex size-[30px] shrink-0 items-center justify-center rounded-full border transition-[border-color,transform] duration-300 ease-(--ease-out-soft) group-open:rotate-180 lg:size-8"
                 >
-                  <span className="group-open:hidden">+</span>
-                  <span className="hidden group-open:inline">−</span>
+                  <span className="absolute h-[1.5px] w-3 rounded-full bg-current" />
+                  <span className="absolute h-3 w-[1.5px] rounded-full bg-current transition-transform duration-300 ease-(--ease-out-soft) group-open:scale-y-0" />
                 </span>
               </summary>
-              <p className="text-site-ink-soft m-0 pr-4 pb-5 text-[15px] lg:pr-12 lg:text-[17px]">
+              <p className="text-site-ink-soft motion-safe:animate-expand m-0 pr-4 pb-5 text-[15px] lg:pr-12 lg:text-[17px]">
                 {faq.answer}
               </p>
             </details>

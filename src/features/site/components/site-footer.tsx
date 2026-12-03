@@ -33,7 +33,7 @@ export function SiteFooter({
             href={instagramUrl}
             {...external}
             aria-label={`Instagram: @${handle}`}
-            className="text-site-ink hover:text-site-sea focus-visible:outline-site-sea lg:border-site-line flex min-h-11 items-center gap-2 no-underline lg:size-11 lg:justify-center lg:rounded-full lg:border"
+            className="text-site-ink hover:text-site-sea focus-visible:outline-site-sea lg:border-site-line lg:hover:border-site-sea flex min-h-11 items-center gap-2 no-underline transition-colors duration-200 lg:size-11 lg:justify-center lg:rounded-full lg:border"
           >
             <Instagram className="size-5" strokeWidth={1.8} aria-hidden="true" />
             <span className="lg:hidden">@{handle}</span>

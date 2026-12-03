@@ -29,7 +29,7 @@ function ChaletPicker() {
             aria-checked={checked}
             onClick={() => selectChalet(chalet.id)}
             className={cn(
-              "h-11 truncate rounded-full px-3 text-[15px] font-semibold lg:px-5",
+              "h-11 truncate rounded-full px-3 text-[15px] font-semibold transition-[background-color,color,transform] duration-200 ease-(--ease-out-soft) active:scale-[0.97] lg:px-5",
               checked ? "bg-site-sand text-site-ink" : "text-site-sand hover:bg-site-night",
             )}
           >
@@ -45,7 +45,7 @@ function ChaletPicker() {
 function GuestsStepper() {
   const { state, chalet, setGuests } = useBooking();
   const control =
-    "flex size-11 items-center justify-center rounded-full border border-site-line bg-site-paper text-site-ink disabled:opacity-40";
+    "flex size-11 items-center justify-center rounded-full border border-site-line bg-site-paper text-site-ink transition-[border-color,transform,opacity] duration-200 enabled:hover:border-site-ink enabled:active:scale-90 disabled:opacity-40";
 
   return (
     <div className="flex items-center justify-between">
@@ -62,8 +62,11 @@ function GuestsStepper() {
         >
           <Minus className="size-5" aria-hidden="true" />
         </button>
+        {/* A região "ao vivo" fica fixa (o leitor de tela anuncia); só o número entra de novo. */}
         <span aria-live="polite" className="min-w-[18px] text-center font-semibold">
-          {state.guests}
+          <span key={state.guests} className="motion-safe:animate-pop inline-block">
+            {state.guests}
+          </span>
         </span>
         <button
           type="button"
@@ -136,7 +139,11 @@ function Estimate() {
       ) : null}
       <div className="flex items-baseline justify-between pt-1.5 lg:pt-2">
         <span className="font-semibold">Estimativa</span>
-        <span className="font-display text-[28px] lg:text-[34px]">
+        {/* Muda a chave a cada novo total: o valor entra de novo, com destaque. */}
+        <span
+          key={estimate.total}
+          className="font-display motion-safe:animate-rise text-[28px] lg:text-[34px]"
+        >
           {formatCurrencyRounded(estimate.total)}
         </span>
       </div>
